@@ -14,6 +14,32 @@ const CashierModule = (() => {
         initialFloat: 200000,
         logs: []
     };
+    let cachedStoreProfile = null;
+
+    function getActiveStoreProfile() {
+        const fallback = {
+            storeName: 'PERCETAKAN GILAR MEDIA',
+            tagline: 'Solusi Percetakan Digital Modern',
+            address: 'Jl. Percetakan Utama No. 88, Jakarta',
+            phone: '(021) 555-8899',
+            whatsapp: '0812-3456-7890'
+        };
+        const stored = cachedStoreProfile || Security.safeGetStorage('dm_store_profile') || {};
+        return { ...fallback, ...stored };
+    }
+
+    async function syncStoreProfile() {
+        try {
+            const res = await fetch('/api/store-profile');
+            const data = await res.json();
+            if (data.success && data.profile) {
+                cachedStoreProfile = data.profile;
+                Security.safeSetStorage('dm_store_profile', data.profile);
+            }
+        } catch (err) {
+            console.warn('Sync store profile warning:', err.message);
+        }
+    }
 
     function init() {
         setupPOSEvents();
@@ -28,6 +54,7 @@ const CashierModule = (() => {
             return;
         }
 
+        await syncStoreProfile();
         await syncCashLedger();
         await renderPOSCatalog();
         renderPOSCart();
@@ -281,6 +308,8 @@ const CashierModule = (() => {
 
         const customerName = Security.sanitizeInput(document.getElementById('pos-cust-name').value) || 'Pelanggan Walk-In';
         const customerPhone = Security.sanitizeInput(document.getElementById('pos-cust-phone').value) || '-';
+        const custAddrInput = document.getElementById('pos-cust-address');
+        const customerAddress = Security.sanitizeInput(custAddrInput ? custAddrInput.value : '') || 'Ambil di Toko';
         const paymentRadio = document.querySelector('input[name="pos_payment"]:checked');
         const paymentMethod = paymentRadio ? paymentRadio.value : 'tunai';
         const total = getPOSTotal();
@@ -302,8 +331,9 @@ const CashierModule = (() => {
             customer: {
                 name: customerName,
                 phone: customerPhone,
-                address: 'Ambil di Toko Percetakan Gilar Media'
+                address: customerAddress
             },
+            deliveryMethod: 'Ambil di Toko',
             paymentMethod,
             paymentType: 'full',
             paymentStatus: 'lunas',
@@ -343,13 +373,13 @@ const CashierModule = (() => {
         renderRegisterSummary();
         const custNameEl = document.getElementById('pos-cust-name');
         const custPhoneEl = document.getElementById('pos-cust-phone');
+        const custAddrEl = document.getElementById('pos-cust-address');
         const cashRecEl = document.getElementById('pos-cash-received');
         if (custNameEl) custNameEl.value = '';
         if (custPhoneEl) custPhoneEl.value = '';
+        if (custAddrEl) custAddrEl.value = '';
         if (cashRecEl) cashRecEl.value = '';
         calculatePOSChange();
-        document.getElementById('pos-cust-phone').value = '';
-        document.getElementById('pos-cash-received').value = '';
 
         // Update Job Queue
         renderJobQueue();
@@ -400,12 +430,17 @@ const CashierModule = (() => {
 
         const subtotal = (order.items || []).reduce((sum, it) => sum + (it.price || 0), 0);
         const customerName = order.customer ? (order.customer.name || 'Pelanggan Walk-In') : 'Pelanggan Walk-In';
-        const customerPhone = order.customer && order.customer.phone ? order.customer.phone : '';
+        const customerPhone = order.customer && order.customer.phone ? order.customer.phone : '-';
+        const customerAddress = order.customer && order.customer.address ? order.customer.address : '-';
+        const channelText = order.channel === 'online'
+            ? `Toko Online Web (${order.deliveryMethod || 'Ambil di Toko'})`
+            : `Outlet Kasir Walk-In (${order.deliveryMethod || 'Ambil di Toko'})`;
+        const store = getActiveStoreProfile();
         const barcodeSVG = generateBarcodeSVG(order.id);
 
         container.innerHTML = `
             <div class="thermal-receipt">
-                <!-- Header Kop Nota Kasir -->
+                <!-- Header Kop Nota Kasir (Dinamis dari Pengaturan Profil Toko) -->
                 <div class="receipt-header">
                     <div class="receipt-logo-mark">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -414,12 +449,11 @@ const CashierModule = (() => {
                             <rect x="6" y="14" width="12" height="8"></rect>
                         </svg>
                     </div>
-                    <div class="receipt-brand-title">PERCETAKAN GILAR MEDIA</div>
-                    <div class="receipt-brand-tagline">Digital Printing & Advertising Solusindo</div>
+                    <div class="receipt-brand-title">${Security.sanitizeHTML(store.storeName)}</div>
+                    <div class="receipt-brand-tagline">${Security.sanitizeHTML(store.tagline || 'Solusi Percetakan Digital Modern')}</div>
                     <div class="receipt-store-info">
-                        Jl. Percetakan Utama No. 88, Kota Solusindo<br>
-                        Telp: (021) 7890-1234 | WhatsApp: 0812-3456-7890<br>
-                        NIB: 9120004512034 | NPWP: 82.910.456.7-012.000
+                        ${Security.sanitizeHTML(store.address)}<br>
+                        ${store.phone ? `Telp: ${Security.sanitizeHTML(store.phone)} | ` : ''}WA: ${Security.sanitizeHTML(store.whatsapp)}
                     </div>
                 </div>
 
@@ -443,15 +477,17 @@ const CashierModule = (() => {
                         <span>PELANGGAN</span>
                         <strong>${Security.sanitizeHTML(customerName)}</strong>
                     </div>
-                    ${customerPhone ? `
-                        <div class="receipt-meta-row">
-                            <span>NO. KONTAK</span>
-                            <span>${Security.sanitizeHTML(customerPhone)}</span>
-                        </div>
-                    ` : ''}
+                    <div class="receipt-meta-row">
+                        <span>NO. WA / KONTAK</span>
+                        <span>${Security.sanitizeHTML(customerPhone)}</span>
+                    </div>
+                    <div class="receipt-meta-row">
+                        <span>ALAMAT</span>
+                        <span>${Security.sanitizeHTML(customerAddress)}</span>
+                    </div>
                     <div class="receipt-meta-row">
                         <span>SALURAN</span>
-                        <span>Outlet Kasir Walk-In (Ambil di Toko)</span>
+                        <span>${Security.sanitizeHTML(channelText)}</span>
                     </div>
                 </div>
 
@@ -554,7 +590,7 @@ const CashierModule = (() => {
                     <p>3. Komplain cetak diterima maksimal 1x24 jam sejak barang diambil.</p>
                     <p>4. Pesanan tidak diambil lebih dari 30 hari di luar tanggung jawab toko.</p>
                     <p class="receipt-thankyou">-- TERIMA KASIH ATAS KUNJUNGAN ANDA --</p>
-                    <p class="receipt-tag-sub">Struk ini adalah bukti transaksi resmi Percetakan Gilar Media</p>
+                    <p class="receipt-tag-sub">Bukti transaksi resmi ${Security.sanitizeHTML(store.storeName)} • WA: ${Security.sanitizeHTML(store.whatsapp)}</p>
                 </div>
             </div>
         `;
@@ -641,7 +677,8 @@ const CashierModule = (() => {
                 </div>
 
                 <div class="queue-body">
-                    <p><strong>Pelanggan:</strong> ${Security.sanitizeHTML(o.customer.name)} (${o.customer.phone})</p>
+                    <p><strong>Pelanggan:</strong> ${Security.sanitizeHTML(o.customer.name)} (${Security.sanitizeHTML(o.customer.phone || '-')})</p>
+                    ${o.customer && o.customer.address ? `<p style="font-size:0.8rem; color:var(--text-tertiary);"><i class="fas fa-map-marker-alt" style="color:var(--accent-start); margin-right:4px;"></i> ${Security.sanitizeHTML(o.customer.address)}</p>` : ''}
                     <div class="queue-items-box">
                         <strong>Rincian Cetak:</strong>
                         <ul>

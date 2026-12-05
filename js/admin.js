@@ -1055,6 +1055,19 @@ const AdminModule = (() => {
         `;
     }
 
+    function getActiveStoreProfile() {
+        const fallback = {
+            storeName: 'PERCETAKAN GILAR MEDIA',
+            tagline: 'Solusi Percetakan Digital Modern',
+            description: 'Solusi Percetakan Digital, Offset, Sablon Modern & Advertising Berkualitas.',
+            address: 'Jl. Percetakan Utama No. 88, Jakarta',
+            phone: '(021) 555-8899',
+            whatsapp: '0812-3456-7890'
+        };
+        const stored = cachedStoreProfile || Security.safeGetStorage('dm_store_profile') || {};
+        return { ...fallback, ...stored };
+    }
+
     // ─── 3.1. Buka Modal Nota Resmi / Invoice Percetakan ───
     function openInvoiceModal(orderId) {
         const allOrders = Security.safeGetStorage('dm_all_orders') || [];
@@ -1065,6 +1078,13 @@ const AdminModule = (() => {
             return;
         }
 
+        const profile = getActiveStoreProfile();
+        setElText('inv-store-name', profile.storeName);
+        setElText('inv-store-tagline', profile.tagline || profile.description);
+        setElText('inv-store-address', profile.address);
+        setElText('inv-store-whatsapp', profile.whatsapp || '-');
+        setElText('inv-store-phone', profile.phone || '-');
+
         const pStatus = o.paymentStatus || (o.paymentType === 'dp' ? 'dp_dibayar' : 'lunas');
         const total = o.total || 0;
         const amountPaid = o.amountPaid !== undefined ? o.amountPaid : (pStatus === 'dp_dibayar' ? Math.round(total * 0.5) : total);
@@ -1074,7 +1094,8 @@ const AdminModule = (() => {
         setElText('inv-created-at', formatDateTime(o.createdAt));
         setElText('inv-cust-name', o.customer ? (o.customer.name || 'Pelanggan Walk-In') : 'Pelanggan Walk-In');
         setElText('inv-cust-phone', o.customer && o.customer.phone ? o.customer.phone : '-');
-        setElText('inv-cust-address', o.customer && o.customer.address ? o.customer.address : (o.deliveryMethod || 'Ambil di Toko Fisik'));
+        setElText('inv-cust-address', o.customer && o.customer.address ? o.customer.address : '-');
+        setElText('inv-delivery-method', o.deliveryMethod || 'Ambil di Toko');
         setElText('inv-channel', o.channel === 'online' ? 'Online Storefront (Web Toko)' : 'Kasir Walk-In Fisik (Offline)');
         setElText('inv-pay-method', getPaymentMethodLabel(o.paymentMethod));
         setElText('inv-cashier', o.cashierName || 'Bapak Hendra (Master Admin)');
@@ -1361,20 +1382,20 @@ const AdminModule = (() => {
         }) + ' WIB';
 
         const docNumber = `DM-FIN-REP/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(Math.floor(Math.random() * 8999) + 1000)}`;
+        const storeProfile = getActiveStoreProfile();
 
         container.innerHTML = `
-            <!-- Kop Surat Resmi Dokumen Finansial -->
+            <!-- Kop Surat Resmi Dokumen Finansial (Dinamis dari Profil Toko) -->
             <div class="financial-header">
                 <div class="financial-brand">
                     <h2>
                         <i class="fas fa-print" style="color:#4f46e5;"></i>
-                        PERCETAKAN GILAR MEDIA (PRINTING & ADVERTISING)
+                        ${Security.sanitizeHTML(storeProfile.storeName)}
                     </h2>
-                    <div class="brand-tagline">Layanan Solusi Percetakan Digital, Offset, Sablon & Advertising Komersial</div>
+                    <div class="brand-tagline">${Security.sanitizeHTML(storeProfile.tagline || storeProfile.description)}</div>
                     <div class="brand-contact">
-                        Workshop & Loket: Jl. Percetakan Utama No. 88, Kota Solusindo<br>
-                        Telp: (021) 7890-1234 | WhatsApp Resmi: 0812-3456-7890 | Email: finance@gilarmedia.com<br>
-                        NIB: 9120004512034 | NPWP Badan Usaha: 82.910.456.7-012.000 | Website: gilarmedia.com
+                        Workshop & Loket: ${Security.sanitizeHTML(storeProfile.address)}<br>
+                        ${storeProfile.phone ? `Telp: ${Security.sanitizeHTML(storeProfile.phone)} | ` : ''}WhatsApp Resmi: ${Security.sanitizeHTML(storeProfile.whatsapp)}
                     </div>
                 </div>
                 <div class="financial-doc-meta">

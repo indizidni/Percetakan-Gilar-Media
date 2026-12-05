@@ -651,8 +651,25 @@ const CustomerModule = (() => {
             trackerResult.innerHTML = `<div style="text-align:center; padding:1.5rem;"><i class="fas fa-spinner fa-spin" style="font-size:2rem; color:var(--accent-start)"></i><p style="margin-top:0.5rem;">Mencari data pesanan di database...</p></div>`;
 
             try {
-                const res = await fetch('/api/orders');
+                const [res, profileRes] = await Promise.all([
+                    fetch('/api/orders'),
+                    fetch('/api/store-profile').catch(() => null)
+                ]);
                 const data = await res.json();
+                let storeProfile = Security.safeGetStorage('dm_store_profile') || {
+                    storeName: 'PERCETAKAN GILAR MEDIA',
+                    tagline: 'Solusi Percetakan Digital Modern',
+                    address: 'Jl. Percetakan Utama No. 88, Jakarta',
+                    phone: '(021) 555-8899',
+                    whatsapp: '0812-3456-7890'
+                };
+                if (profileRes && profileRes.ok) {
+                    const pData = await profileRes.json();
+                    if (pData.success && pData.profile) {
+                        storeProfile = { ...storeProfile, ...pData.profile };
+                        Security.safeSetStorage('dm_store_profile', storeProfile);
+                    }
+                }
                 const orders = data.orders || [];
                 const found = orders.find(o => o.id === orderId);
 
@@ -751,15 +768,35 @@ const CustomerModule = (() => {
                     `;
                 }
 
+                const custName = found.customer && found.customer.name ? found.customer.name : 'Pelanggan';
+                const custPhone = found.customer && found.customer.phone ? found.customer.phone : '-';
+                const custAddress = found.customer && found.customer.address ? found.customer.address : '-';
+
                 trackerResult.innerHTML = `
                     <div class="tracker-card">
+                        <!-- Kop Toko Dinamis -->
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem; padding-bottom:0.85rem; margin-bottom:0.95rem; border-bottom:1px dashed var(--border-color);">
+                            <div>
+                                <div style="font-size:0.92rem; font-weight:800; color:var(--text-primary); display:flex; align-items:center; gap:0.45rem;">
+                                    <i class="fas fa-print" style="color:var(--accent-start);"></i> ${Security.sanitizeHTML(storeProfile.storeName)}
+                                </div>
+                                <div style="font-size:0.78rem; color:var(--text-secondary); margin-top:3px; line-height:1.45;">
+                                    <i class="fas fa-map-marker-alt" style="color:var(--accent-start);"></i> ${Security.sanitizeHTML(storeProfile.address)}<br>
+                                    <i class="fab fa-whatsapp" style="color:#10b981;"></i> WA: ${Security.sanitizeHTML(storeProfile.whatsapp)}${storeProfile.phone ? ` &nbsp;|&nbsp; <i class="fas fa-phone-alt"></i> ${Security.sanitizeHTML(storeProfile.phone)}` : ''}
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-outline btn-sm" id="btn-tracker-print-nota" style="font-weight:700; font-size:0.8rem;">
+                                <i class="fas fa-print"></i> Cetak / Simpan Nota
+                            </button>
+                        </div>
+
                         <div class="tracker-card-header">
                             <div>
                                 <strong style="font-size:1.15rem; color:var(--accent-start); font-family:var(--font-mono);">${found.id}</strong> — <span class="badge ${found.channel === 'online' ? 'badge-new' : 'badge-hot'}">${(found.channel || 'OFFLINE').toUpperCase()}</span>
                                 <p style="font-size:0.8rem; color:var(--text-tertiary); margin-top:2px;">Waktu Pemesanan: ${new Date(found.createdAt).toLocaleString('id-ID')}</p>
                             </div>
-                            <span class="badge badge-new" style="font-size:0.92rem; padding:0.4rem 1rem;">
-                                <i class="fas fa-circle-notch fa-spin"></i> ${found.status}
+                            <span class="badge badge-new" style="font-size:0.88rem; padding:0.4rem 0.95rem;">
+                                <i class="fas ${found.status === 'Selesai (Sudah Diambil)' ? 'fa-check-double' : 'fa-circle-notch fa-spin'}"></i> ${Security.sanitizeHTML(found.status)}
                             </span>
                         </div>
                         
@@ -773,10 +810,27 @@ const CustomerModule = (() => {
                             `).join('')}
                         </div>
 
-                        <!-- Rincian Cetak & Metode -->
-                        <div style="background:var(--bg-tertiary); padding:1rem; border-radius:0.6rem; font-size:0.88rem; line-height:1.6;">
-                            <p><strong>Item Cetak:</strong> ${found.items.map(it => `${Security.sanitizeHTML(it.name)} (${Security.sanitizeHTML(it.specs || '-')})`).join(', ')}</p>
-                            <p><strong>Metode Pengambilan:</strong> ${Security.sanitizeHTML(found.deliveryMethod || 'Ambil di Toko')}</p>
+                        <!-- Data Pemesan, Alamat & Rincian Cetak -->
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:0.85rem; margin-top:0.5rem;">
+                            <div style="background:var(--bg-tertiary); border:1px solid var(--border-color); padding:1rem; border-radius:0.65rem; font-size:0.85rem; line-height:1.6;">
+                                <div style="font-size:0.74rem; font-weight:800; letter-spacing:0.5px; color:var(--accent-start); text-transform:uppercase; margin-bottom:0.45rem;">
+                                    <i class="fas fa-user"></i> Data Pemesan & Alamat
+                                </div>
+                                <p style="margin:0.2rem 0;"><strong>Nama:</strong> ${Security.sanitizeHTML(custName)}</p>
+                                <p style="margin:0.2rem 0;"><strong>WhatsApp:</strong> ${Security.sanitizeHTML(custPhone)}</p>
+                                <p style="margin:0.2rem 0;"><strong>Alamat:</strong> ${Security.sanitizeHTML(custAddress)}</p>
+                                <p style="margin:0.2rem 0;"><strong>Pengambilan:</strong> ${Security.sanitizeHTML(found.deliveryMethod || 'Ambil di Toko')}</p>
+                            </div>
+                            <div style="background:var(--bg-tertiary); border:1px solid var(--border-color); padding:1rem; border-radius:0.65rem; font-size:0.85rem; line-height:1.6;">
+                                <div style="font-size:0.74rem; font-weight:800; letter-spacing:0.5px; color:#f59e0b; text-transform:uppercase; margin-bottom:0.45rem;">
+                                    <i class="fas fa-layer-group"></i> Rincian Item Cetak
+                                </div>
+                                <ul style="margin:0; padding-left:1.1rem; display:flex; flex-direction:column; gap:0.35rem;">
+                                    ${(found.items || []).map(it => `
+                                        <li><strong>${Security.sanitizeHTML(it.name)}</strong> — <span style="color:var(--text-secondary);">${Security.sanitizeHTML(it.specs || '-')}</span></li>
+                                    `).join('')}
+                                </ul>
+                            </div>
                         </div>
 
                         <!-- Kartu Status Pembayaran & Tagihan Terpadu -->
@@ -807,6 +861,127 @@ const CustomerModule = (() => {
                         </div>
                     </div>
                 `;
+
+                // Wire Cetak / Simpan Nota Pelanggan
+                const printNotaBtn = document.getElementById('btn-tracker-print-nota');
+                if (printNotaBtn) {
+                    printNotaBtn.addEventListener('click', () => {
+                        const win = window.open('', '_blank', 'width=820,height=900');
+                        if (!win) {
+                            UI.showToast('Pop-up Diblokir', 'Izinkan pop-up browser untuk mencetak nota.', 'warning');
+                            return;
+                        }
+                        const itemsRows = (found.items || []).map((it, idx) => {
+                            const qty = it.quantity || 1;
+                            const unitPrice = it.price ? Math.round(it.price / qty) : 0;
+                            return `
+                                <tr>
+                                    <td style="text-align:center;">${idx + 1}</td>
+                                    <td><strong>${Security.sanitizeHTML(it.name)}</strong><br><small style="color:#475569;">${Security.sanitizeHTML(it.specs || '-')}</small></td>
+                                    <td style="text-align:center;">${qty}</td>
+                                    <td style="text-align:right;">${formatRupiah(unitPrice)}</td>
+                                    <td style="text-align:right; font-weight:700;">${formatRupiah(it.price || 0)}</td>
+                                </tr>
+                            `;
+                        }).join('');
+
+                        const statusLabel = pStatus === 'lunas' ? 'LUNAS (100%)' : (pStatus === 'dp_dibayar' ? 'DP 50% DITERIMA' : 'BELUM BAYAR');
+                        const statusColor = pStatus === 'lunas' ? '#16a34a' : (pStatus === 'dp_dibayar' ? '#d97706' : '#dc2626');
+
+                        win.document.write(`
+                            <!DOCTYPE html>
+                            <html lang="id">
+                            <head>
+                                <meta charset="UTF-8">
+                                <title>Nota Pesanan ${Security.sanitizeHTML(found.id)} — ${Security.sanitizeHTML(storeProfile.storeName)}</title>
+                                <style>
+                                    body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; margin: 0; padding: 24px; background: #f8fafc; }
+                                    .sheet { max-width: 740px; margin: 0 auto; background: #fff; padding: 28px 32px; border: 1px solid #e2e8f0; border-radius: 10px; }
+                                    .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 14px; margin-bottom: 18px; gap: 16px; }
+                                    .brand h2 { margin: 0 0 4px 0; font-size: 20px; }
+                                    .brand p { margin: 2px 0; font-size: 12px; color: #475569; line-height: 1.45; }
+                                    .doc-title { text-align: right; }
+                                    .doc-title h1 { margin: 0; font-size: 20px; color: #4f46e5; }
+                                    .doc-title p { margin: 3px 0 0 0; font-size: 12px; color: #475569; }
+                                    .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin-bottom: 18px; font-size: 12.5px; }
+                                    .meta h4 { margin: 0 0 8px 0; font-size: 11px; color: #4f46e5; letter-spacing: 0.5px; text-transform: uppercase; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+                                    .row { display: grid; grid-template-columns: 92px 1fr; gap: 6px; padding: 2px 0; }
+                                    .row span:first-child { color: #64748b; }
+                                    table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 12.5px; }
+                                    th { background: #f1f5f9; text-align: left; padding: 9px 10px; border-bottom: 2px solid #cbd5e1; }
+                                    td { padding: 9px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+                                    .totals { margin-left: auto; width: 290px; font-size: 13px; }
+                                    .t-row { display: flex; justify-content: space-between; padding: 5px 0; }
+                                    .t-grand { border-top: 2px solid #0f172a; border-bottom: 2px solid #0f172a; font-weight: 800; font-size: 15px; margin: 4px 0; padding: 7px 0; }
+                                    .stamp { display: inline-block; padding: 5px 14px; border: 2px solid ${statusColor}; color: ${statusColor}; font-weight: 800; border-radius: 5px; font-size: 13px; margin-top: 10px; }
+                                    .foot { margin-top: 22px; padding-top: 10px; border-top: 1px dashed #cbd5e1; font-size: 11px; color: #64748b; display: flex; justify-content: space-between; }
+                                    @media print { body { background: #fff; padding: 0; } .sheet { border: none; padding: 0; } .no-print { display: none; } }
+                                </style>
+                            </head>
+                            <body>
+                                <div class="sheet">
+                                    <div class="head">
+                                        <div class="brand">
+                                            <h2>${Security.sanitizeHTML(storeProfile.storeName)}</h2>
+                                            <p>${Security.sanitizeHTML(storeProfile.tagline || 'Solusi Percetakan Digital Modern')}</p>
+                                            <p>${Security.sanitizeHTML(storeProfile.address)}</p>
+                                            <p>WhatsApp: ${Security.sanitizeHTML(storeProfile.whatsapp)}${storeProfile.phone ? ` | Telp: ${Security.sanitizeHTML(storeProfile.phone)}` : ''}</p>
+                                        </div>
+                                        <div class="doc-title">
+                                            <h1>NOTA PESANAN</h1>
+                                            <p><strong>${Security.sanitizeHTML(found.id)}</strong></p>
+                                            <p>${new Date(found.createdAt).toLocaleString('id-ID')}</p>
+                                        </div>
+                                    </div>
+                                    <div class="meta">
+                                        <div>
+                                            <h4>Data Pelanggan</h4>
+                                            <div class="row"><span>Nama</span><strong>${Security.sanitizeHTML(custName)}</strong></div>
+                                            <div class="row"><span>WhatsApp</span><span>${Security.sanitizeHTML(custPhone)}</span></div>
+                                            <div class="row"><span>Alamat</span><span>${Security.sanitizeHTML(custAddress)}</span></div>
+                                            <div class="row"><span>Pengambilan</span><span>${Security.sanitizeHTML(found.deliveryMethod || 'Ambil di Toko')}</span></div>
+                                        </div>
+                                        <div>
+                                            <h4>Status Pesanan</h4>
+                                            <div class="row"><span>Saluran</span><strong>${found.channel === 'online' ? 'Toko Online Web' : 'Kasir Toko Offline'}</strong></div>
+                                            <div class="row"><span>Produksi</span><strong>${Security.sanitizeHTML(found.status)}</strong></div>
+                                            <div class="row"><span>Pembayaran</span><strong style="color:${statusColor};">${statusLabel}</strong></div>
+                                        </div>
+                                    </div>
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th style="width:36px; text-align:center;">No</th>
+                                                <th>Item Layanan & Spesifikasi</th>
+                                                <th style="width:55px; text-align:center;">Qty</th>
+                                                <th style="width:110px; text-align:right;">Harga</th>
+                                                <th style="width:120px; text-align:right;">Subtotal</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>${itemsRows}</tbody>
+                                    </table>
+                                    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
+                                        <div><span class="stamp">${statusLabel}</span></div>
+                                        <div class="totals">
+                                            <div class="t-row t-grand"><span>TOTAL TAGIHAN</span><span>${formatRupiah(total)}</span></div>
+                                            <div class="t-row"><span>Terbayar</span><strong style="color:#16a34a;">${formatRupiah(amountPaid)}</strong></div>
+                                            <div class="t-row"><span>Sisa Tagihan</span><strong style="color:${remainingBalance > 0 ? '#dc2626' : '#16a34a'};">${formatRupiah(remainingBalance)}</strong></div>
+                                        </div>
+                                    </div>
+                                    <div class="foot">
+                                        <span>Simpan nota ini sebagai bukti sah pengambilan pesanan cetak.</span>
+                                        <span>${Security.sanitizeHTML(storeProfile.storeName)}</span>
+                                    </div>
+                                    <div class="no-print" style="text-align:right; margin-top:18px;">
+                                        <button onclick="window.print()" style="padding:10px 18px; background:#4f46e5; color:#fff; border:none; border-radius:6px; font-weight:700; cursor:pointer;">Cetak / Simpan PDF</button>
+                                    </div>
+                                </div>
+                            </body>
+                            </html>
+                        `);
+                        win.document.close();
+                    });
+                }
 
                 // Wire Pelunasan DP dari Tracker
                 const settleBtn = document.getElementById('btn-tracker-settle');

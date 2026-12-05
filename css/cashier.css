@@ -670,7 +670,22 @@
 .receipt-meta-row {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.receipt-meta-row > span:first-child {
+    flex-shrink: 0;
+    color: #475569;
+    font-weight: 600;
+}
+
+.receipt-meta-row > span:last-child,
+.receipt-meta-row > strong:last-child {
+    text-align: right;
+    max-width: 65%;
+    word-break: break-word;
+    line-height: 1.35;
 }
 
 .receipt-meta-row strong {
