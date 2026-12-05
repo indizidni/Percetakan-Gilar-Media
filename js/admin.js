@@ -965,9 +965,16 @@ const AdminModule = (() => {
                         </div>
                     </td>
                     <td>
-                        <span class="badge ${o.status === 'Siap Diambil / Dikirim' || o.status === 'Selesai' ? 'badge-new' : 'badge-hot'}" style="font-size:0.76rem; display:inline-flex; align-items:center; gap:0.3rem;">
-                            <i class="fas fa-tools"></i> ${Security.sanitizeHTML(o.status || 'Diproses')}
-                        </span>
+                        ${(o.status === 'Selesai (Sudah Diambil)' || o.status === 'Selesai') ? `
+                            <span class="badge badge-success" style="background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.45); font-size:0.76rem; display:inline-flex; align-items:center; gap:0.35rem;">
+                                <i class="fas fa-check-double"></i> ${Security.sanitizeHTML(o.status)}
+                            </span>
+                            ${o.pickedUpAt ? `<div style="margin-top:4px; font-size:0.7rem; color:#34d399;"><i class="fas fa-clock"></i> Diambil: ${new Date(o.pickedUpAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>` : ''}
+                        ` : `
+                            <span class="badge ${o.status === 'Siap Diambil / Dikirim' ? 'badge-new' : 'badge-hot'}" style="font-size:0.76rem; display:inline-flex; align-items:center; gap:0.3rem;">
+                                <i class="fas fa-tools"></i> ${Security.sanitizeHTML(o.status || 'Diproses')}
+                            </span>
+                        `}
                     </td>
                     <td>
                         <div style="display:flex; flex-direction:column; gap:0.4rem;">

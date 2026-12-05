@@ -671,10 +671,13 @@ const CustomerModule = (() => {
                     { id: 'Antrian Mesin Cetak', icon: 'fas fa-list-ol' },
                     { id: 'Proses Printing', icon: 'fas fa-print' },
                     { id: 'Finishing & QC', icon: 'fas fa-cut' },
-                    { id: 'Siap Diambil / Dikirim', icon: 'fas fa-box-check' }
+                    { id: 'Siap Diambil / Dikirim', icon: 'fas fa-box-check' },
+                    { id: 'Selesai (Sudah Diambil)', icon: 'fas fa-handshake' }
                 ];
 
                 let currentIdx = stages.findIndex(s => s.id === found.status);
+                if (currentIdx === -1 && found.status === 'Antrian Mesin') currentIdx = 1;
+                if (currentIdx === -1 && found.status === 'Selesai') currentIdx = 5;
                 if (currentIdx === -1) currentIdx = 2;
 
                 const pStatus = found.paymentStatus || (found.paymentType === 'dp' ? 'dp_dibayar' : (found.channel === 'offline' ? 'lunas' : 'belum_bayar'));

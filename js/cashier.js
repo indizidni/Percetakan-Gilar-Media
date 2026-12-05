@@ -621,8 +621,14 @@ const CashierModule = (() => {
                 payBadgeHtml = '<span class="badge" style="background:rgba(239,68,68,0.2); color:#ef4444; border:1px solid #ef4444; font-size:0.74rem;"><i class="fas fa-times-circle"></i> Belum Bayar</span>';
             }
 
+            const isPickedUp = o.status === 'Selesai (Sudah Diambil)' || o.status === 'Selesai';
+            const isReadyForPickup = o.status === 'Siap Diambil / Dikirim';
+            const pickedUpTimeText = o.pickedUpAt
+                ? new Date(o.pickedUpAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+                : '';
+
             return `
-            <div class="queue-card ${o.channel === 'online' ? 'channel-online' : 'channel-offline'}">
+            <div class="queue-card ${o.channel === 'online' ? 'channel-online' : 'channel-offline'} ${isPickedUp ? 'is-picked-up' : ''}">
                 <div class="queue-header">
                     <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
                         <span class="badge ${o.channel === 'online' ? 'badge-new' : 'badge-hot'}">
@@ -662,21 +668,29 @@ const CashierModule = (() => {
                                 <i class="fas fa-image"></i> Struk Transfer
                             </button>
                         ` : ''}
-                        ${o.status !== 'Proses Printing' ? `
-                            <button type="button" class="btn btn-outline btn-sm btn-update-status" data-id="${o.id}" data-next="Proses Printing">
-                                <i class="fas fa-play"></i> Mulai Cetak
+                        ${isPickedUp ? `
+                            <span class="queue-picked-pill">
+                                <i class="fas fa-check-double"></i> Sudah Diambil${pickedUpTimeText ? ` • ${pickedUpTimeText}` : ''}
+                            </span>
+                        ` : isReadyForPickup ? `
+                            <button type="button" class="btn btn-success btn-sm btn-mark-picked-up" data-id="${o.id}" data-rem="${remainingBalance}" title="1-Klik konfirmasi pesanan sudah diserahkan ke pelanggan">
+                                <i class="fas fa-handshake"></i> Tandai Sudah Diambil
                             </button>
-                        ` : ''}
-                        ${o.status !== 'Finishing & QC' ? `
-                            <button type="button" class="btn btn-outline btn-sm btn-update-status" data-id="${o.id}" data-next="Finishing & QC">
-                                <i class="fas fa-cut"></i> Masuk Finishing
-                            </button>
-                        ` : ''}
-                        ${o.status !== 'Siap Diambil / Dikirim' ? `
+                        ` : `
+                            ${o.status !== 'Proses Printing' ? `
+                                <button type="button" class="btn btn-outline btn-sm btn-update-status" data-id="${o.id}" data-next="Proses Printing">
+                                    <i class="fas fa-play"></i> Mulai Cetak
+                                </button>
+                            ` : ''}
+                            ${o.status !== 'Finishing & QC' ? `
+                                <button type="button" class="btn btn-outline btn-sm btn-update-status" data-id="${o.id}" data-next="Finishing & QC">
+                                    <i class="fas fa-cut"></i> Masuk Finishing
+                                </button>
+                            ` : ''}
                             <button type="button" class="btn btn-success btn-sm btn-update-status" data-id="${o.id}" data-next="Siap Diambil / Dikirim">
                                 <i class="fas fa-check"></i> Selesai & Siap Ambil
                             </button>
-                        ` : ''}
+                        `}
                     </div>
                 </div>
             </div>
@@ -771,16 +785,66 @@ const CashierModule = (() => {
                 updateOrderStatus(id, nextStatus);
             });
         });
+
+        list.querySelectorAll('.btn-mark-picked-up').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-id');
+                const rem = Number(btn.getAttribute('data-rem') || 0);
+                if (rem > 0) {
+                    UI.showToast(
+                        'Belum Lunas! ⚠️',
+                        `Pesanan ${id} masih memiliki sisa tagihan ${formatRupiah(rem)}. Harap klik tombol "Lunasi DP" terlebih dahulu sebelum diserahkan ke pelanggan.`,
+                        'warning'
+                    );
+                    return;
+                }
+                updateOrderStatus(id, 'Selesai (Sudah Diambil)');
+            });
+        });
     }
 
-    function updateOrderStatus(orderId, newStatus) {
+    async function updateOrderStatus(orderId, newStatus) {
         const allOrders = Security.safeGetStorage('dm_all_orders') || [];
         const order = allOrders.find(o => o.id === orderId);
+        const session = Security.getActiveSession() || {};
+
         if (order) {
             order.status = newStatus;
+            if (newStatus === 'Selesai (Sudah Diambil)') {
+                order.pickedUpAt = new Date().toISOString();
+                order.pickedUpBy = session.name || 'Kasir';
+            }
             Security.safeSetStorage('dm_all_orders', allOrders);
             Security.logAuditEvent('ORDER_STATUS_UPDATED', `Order ${orderId} moved to status '${newStatus}'`);
             renderJobQueue();
+        }
+
+        try {
+            const res = await fetch('/api/orders/update-status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    orderId,
+                    newStatus,
+                    operator: session.name || 'Rian (Kasir/Operator)'
+                })
+            });
+            const data = await res.json();
+            if (data.success && data.order) {
+                const idx = allOrders.findIndex(o => o.id === orderId);
+                if (idx !== -1) {
+                    allOrders[idx] = data.order;
+                    Security.safeSetStorage('dm_all_orders', allOrders);
+                    renderJobQueue();
+                }
+            }
+        } catch (err) {
+            console.warn('Update status API warning:', err.message);
+        }
+
+        if (newStatus === 'Selesai (Sudah Diambil)') {
+            UI.showToast('Serah Terima Selesai! ✅', `Pesanan ${orderId} ditandai sudah diambil pelanggan.`, 'success');
+        } else {
             UI.showToast('Status Diperbarui', `${orderId} kini berstatus: ${newStatus}`, 'success');
         }
     }

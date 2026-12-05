@@ -348,6 +348,10 @@ const requestHandler = async (req, res) => {
                 }
 
                 found.status = newStatus;
+                if (newStatus === 'Selesai (Sudah Diambil)' || newStatus === 'Selesai') {
+                    found.pickedUpAt = new Date().toISOString();
+                    found.pickedUpBy = body.operator || 'Kasir';
+                }
                 writeJSON(ORDERS_FILE, orders);
 
                 return sendJSON(res, 200, {

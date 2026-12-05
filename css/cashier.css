@@ -442,10 +442,29 @@
 }
 
 .queue-status-badge.badge-status-siap-diambil-dikirim,
-.queue-status-badge.badge-status-selesai {
+.queue-status-badge.badge-status-selesai,
+.queue-status-badge.badge-status-selesai-sudah-diambil {
     background: rgba(16, 185, 129, 0.16);
     color: #34d399;
     border-color: rgba(16, 185, 129, 0.45);
+}
+
+.queue-card.is-picked-up {
+    border-left-color: #10b981;
+    opacity: 0.92;
+}
+
+.queue-picked-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.85rem;
+    border-radius: var(--radius-md);
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: #34d399;
+    font-size: 0.76rem;
+    font-weight: 800;
 }
 
 .queue-body {
