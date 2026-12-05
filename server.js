@@ -111,6 +111,12 @@ function hashPassword(pass) {
     return crypto.createHash('sha256').update(String(pass)).digest('hex');
 }
 
+// Helper: Validasi Nomor WhatsApp Indonesia (10-14 angka, diawali 08 / 628 / +628)
+function isValidIndonesianPhone(phone) {
+    const clean = String(phone || '').replace(/[\s-]/g, '');
+    return /^(?:\+62|62|0)8[1-9][0-9]{7,11}$/.test(clean);
+}
+
 // MIME Types
 const MIME_TYPES = {
     '.html': 'text/html; charset=UTF-8',
@@ -157,8 +163,16 @@ const requestHandler = async (req, res) => {
                     return sendJSON(res, 400, { success: false, message: 'Nama, No. WhatsApp, dan Password wajib diisi!' });
                 }
 
+                if (String(password).length < 6) {
+                    return sendJSON(res, 400, { success: false, message: 'Kata sandi akun wajib minimal 6 karakter!' });
+                }
+
                 const users = readJSON(USERS_FILE);
                 const cleanPhone = String(phone).replace(/[\s-]/g, '');
+
+                if (!isValidIndonesianPhone(cleanPhone)) {
+                    return sendJSON(res, 400, { success: false, message: 'Nomor WhatsApp tidak valid! Wajib diawali 08 dan terdiri dari 10–14 angka.' });
+                }
 
                 // Check existing user
                 const exists = users.find(u =>
@@ -245,6 +259,13 @@ const requestHandler = async (req, res) => {
                 const body = await parseBody(req);
                 if (!body.items || !Array.isArray(body.items) || body.items.length === 0) {
                     return sendJSON(res, 400, { success: false, message: 'Item pesanan tidak boleh kosong!' });
+                }
+
+                if ((body.channel || 'online') === 'online') {
+                    const custPhone = body.customer && body.customer.phone ? body.customer.phone : '';
+                    if (!isValidIndonesianPhone(custPhone)) {
+                        return sendJSON(res, 400, { success: false, message: 'Nomor WhatsApp pemesan tidak valid! Wajib diawali 08 dan terdiri dari 10–14 angka.' });
+                    }
                 }
 
                 const orders = readJSON(ORDERS_FILE);

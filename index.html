@@ -394,15 +394,20 @@
 
                 <!-- Tab 1: Register Form -->
                 <div class="auth-pane active" id="auth-pane-register">
-                    <form id="customer-register-form">
+                    <form id="customer-register-form" novalidate>
                         <div class="auth-form-grid">
                             <div class="form-group">
                                 <label for="reg-name">Nama Lengkap Pemesan <span class="required">*</span></label>
                                 <input type="text" id="reg-name" required placeholder="Contoh: Budi Pratama">
+                                <span class="form-error" id="reg-name-error"></span>
                             </div>
                             <div class="form-group">
                                 <label for="reg-phone">Nomor WhatsApp Aktif <span class="required">*</span></label>
-                                <input type="tel" id="reg-phone" required placeholder="08xxxxxxxxxx">
+                                <input type="tel" id="reg-phone" required inputmode="numeric" minlength="10"
+                                    maxlength="15" pattern="(\+62|62|0)8[1-9][0-9]{7,11}"
+                                    title="Masukkan nomor WhatsApp Indonesia yang valid (10-14 angka, diawali 08)"
+                                    placeholder="08xxxxxxxxxx (10-14 angka)">
+                                <span class="form-error" id="reg-phone-error"></span>
                             </div>
                             <div class="form-group">
                                 <label for="reg-email">Alamat Email <span
@@ -411,14 +416,16 @@
                             </div>
                             <div class="form-group">
                                 <label for="reg-password">Kata Sandi Akun <span class="required">*</span></label>
-                                <input type="password" id="reg-password" required minlength="4"
-                                    placeholder="Minimal 4 karakter">
+                                <input type="password" id="reg-password" required minlength="6"
+                                    placeholder="Minimal 6 karakter">
+                                <span class="form-error" id="reg-password-error"></span>
                             </div>
                             <div class="form-group auth-form-full">
                                 <label for="reg-address">Alamat Pengiriman / Domisili <span
                                         class="required">*</span></label>
                                 <textarea id="reg-address" rows="2" required
                                     placeholder="Masukkan alamat lengkap pengiriman hasil cetak"></textarea>
+                                <span class="form-error" id="reg-address-error"></span>
                             </div>
                         </div>
                         <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top:0.75rem;">
@@ -490,7 +497,8 @@
 
                         <div class="form-group">
                             <label for="customer-phone">Nomor WhatsApp Aktif <span class="required">*</span></label>
-                            <input type="tel" id="customer-phone" required maxlength="15" placeholder="08xxxxxxxxxx">
+                            <input type="tel" id="customer-phone" required inputmode="numeric" minlength="10"
+                                maxlength="15" placeholder="08xxxxxxxxxx (10-14 angka)">
                             <span class="form-error" id="phone-error"></span>
                         </div>
 

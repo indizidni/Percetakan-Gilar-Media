@@ -151,16 +151,84 @@ const Auth = (() => {
         // Register Form
         const regForm = document.getElementById('customer-register-form');
         if (regForm) {
+            const regNameInput = document.getElementById('reg-name');
+            const regPhoneInput = document.getElementById('reg-phone');
+            const regPassInput = document.getElementById('reg-password');
+            const regAddrInput = document.getElementById('reg-address');
+
+            const clearFieldError = (inputEl, errorId) => {
+                if (inputEl) inputEl.classList.remove('error');
+                const errEl = document.getElementById(errorId);
+                if (errEl) errEl.textContent = '';
+            };
+
+            // Filter input Nomor WhatsApp: hanya izinkan angka (dan tanda + di awal)
+            if (regPhoneInput) {
+                regPhoneInput.addEventListener('input', () => {
+                    let val = regPhoneInput.value;
+                    const hasPlus = val.startsWith('+');
+                    val = val.replace(/[^0-9]/g, '');
+                    regPhoneInput.value = (hasPlus ? '+' : '') + val;
+                    clearFieldError(regPhoneInput, 'reg-phone-error');
+                });
+            }
+            if (regNameInput) regNameInput.addEventListener('input', () => clearFieldError(regNameInput, 'reg-name-error'));
+            if (regPassInput) regPassInput.addEventListener('input', () => clearFieldError(regPassInput, 'reg-password-error'));
+            if (regAddrInput) regAddrInput.addEventListener('input', () => clearFieldError(regAddrInput, 'reg-address-error'));
+
             regForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
-                const name = document.getElementById('reg-name').value.trim();
-                const phone = document.getElementById('reg-phone').value.trim();
+                const name = regNameInput ? regNameInput.value.trim() : '';
+                const phone = regPhoneInput ? regPhoneInput.value.trim() : '';
                 const email = document.getElementById('reg-email').value.trim();
-                const address = document.getElementById('reg-address').value.trim();
-                const password = document.getElementById('reg-password').value;
+                const address = regAddrInput ? regAddrInput.value.trim() : '';
+                const password = regPassInput ? regPassInput.value : '';
 
-                if (!name || !phone || !password) {
-                    UI.showToast('Peringatan', 'Harap isi semua kolom wajib!', 'warning');
+                let isValid = true;
+                let firstErrorMsg = '';
+
+                clearFieldError(regNameInput, 'reg-name-error');
+                clearFieldError(regPhoneInput, 'reg-phone-error');
+                clearFieldError(regPassInput, 'reg-password-error');
+                clearFieldError(regAddrInput, 'reg-address-error');
+
+                if (!name || name.length < 2) {
+                    const errEl = document.getElementById('reg-name-error');
+                    if (errEl) errEl.textContent = 'Nama lengkap pemesan wajib diisi.';
+                    if (regNameInput) regNameInput.classList.add('error');
+                    if (!firstErrorMsg) firstErrorMsg = 'Nama lengkap pemesan wajib diisi!';
+                    isValid = false;
+                }
+
+                if (!phone || !Security.isValidPhone(phone)) {
+                    const errEl = document.getElementById('reg-phone-error');
+                    const msg = 'Nomor WhatsApp tidak valid! Wajib diawali 08 dan terdiri dari 10–14 angka.';
+                    if (errEl) errEl.textContent = msg;
+                    if (regPhoneInput) regPhoneInput.classList.add('error');
+                    if (!firstErrorMsg) firstErrorMsg = msg;
+                    isValid = false;
+                }
+
+                if (!password || password.length < 6) {
+                    const errEl = document.getElementById('reg-password-error');
+                    const msg = 'Kata sandi akun wajib minimal 6 karakter!';
+                    if (errEl) errEl.textContent = msg;
+                    if (regPassInput) regPassInput.classList.add('error');
+                    if (!firstErrorMsg) firstErrorMsg = msg;
+                    isValid = false;
+                }
+
+                if (!address || address.length < 5) {
+                    const errEl = document.getElementById('reg-address-error');
+                    const msg = 'Alamat pengiriman / domisili wajib diisi lengkap.';
+                    if (errEl) errEl.textContent = msg;
+                    if (regAddrInput) regAddrInput.classList.add('error');
+                    if (!firstErrorMsg) firstErrorMsg = msg;
+                    isValid = false;
+                }
+
+                if (!isValid) {
+                    UI.showToast('Data Belum Valid', firstErrorMsg, 'warning');
                     return;
                 }
 

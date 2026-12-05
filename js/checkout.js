@@ -20,6 +20,20 @@ const Checkout = (() => {
         setupSuccessClose();
         setupPaymentProofEvents();
         loadLivePaymentSettings();
+
+        // Filter input Nomor WhatsApp checkout: hanya angka (dan tanda + di awal)
+        const checkoutPhoneInput = document.getElementById('customer-phone');
+        if (checkoutPhoneInput) {
+            checkoutPhoneInput.addEventListener('input', () => {
+                let val = checkoutPhoneInput.value;
+                const hasPlus = val.startsWith('+');
+                val = val.replace(/[^0-9]/g, '');
+                checkoutPhoneInput.value = (hasPlus ? '+' : '') + val;
+                checkoutPhoneInput.classList.remove('error');
+                const phoneErr = document.getElementById('phone-error');
+                if (phoneErr) phoneErr.textContent = '';
+            });
+        }
     }
 
     // ─── Open Checkout ───
@@ -154,7 +168,7 @@ const Checkout = (() => {
         const phoneError = document.getElementById('phone-error');
         const phoneVal = Security.sanitizeInput(phone ? phone.value : '');
         if (!Security.isValidPhone(phoneVal)) {
-            phoneError.textContent = 'Nomor WhatsApp tidak valid (format: 08xxxxxxxxxx)';
+            phoneError.textContent = 'Nomor WhatsApp tidak valid! Wajib diawali 08 dan terdiri dari 10–14 angka.';
             if (phone) phone.classList.add('error');
             valid = false;
         } else {
