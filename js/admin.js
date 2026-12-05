@@ -36,6 +36,9 @@ const AdminModule = (() => {
         updatedAt: null,
         updatedBy: null
     };
+    let cachedStoreProfile = null;
+    let paymentConfigEventsBound = false;
+    let storeProfileEventsBound = false;
 
     function init() {
         setupAdminTabs();
@@ -66,6 +69,8 @@ const AdminModule = (() => {
         renderSecurityAuditLogs();
         await syncPaymentSettingsFromServer();
         setupPaymentConfigEvents();
+        await syncStoreProfileFromServer();
+        setupStoreProfileEvents();
         renderAllOrdersTable();
     }
 
@@ -2557,6 +2562,8 @@ const AdminModule = (() => {
     }
 
     function setupPaymentConfigEvents() {
+        if (paymentConfigEventsBound) return;
+        paymentConfigEventsBound = true;
         const fileInput = document.getElementById('cfg-qris-file');
         const browseBtn = document.getElementById('btn-browse-qris');
         const resetBtn = document.getElementById('btn-reset-qris');
@@ -2661,6 +2668,126 @@ const AdminModule = (() => {
                 }
             });
         }
+    }
+
+    // ─── 7.6. Pengaturan Profil & Informasi Toko (/api/store-profile) ───
+    async function syncStoreProfileFromServer() {
+        try {
+            const res = await fetch('/api/store-profile');
+            const data = await res.json();
+            if (data.success && data.profile) {
+                cachedStoreProfile = data.profile;
+                Security.safeSetStorage('dm_store_profile', data.profile);
+                renderStoreProfileForm();
+            }
+        } catch (err) {
+            console.warn('Sync store profile warning:', err.message);
+            const local = Security.safeGetStorage('dm_store_profile');
+            if (local) {
+                cachedStoreProfile = local;
+                renderStoreProfileForm();
+            }
+        }
+    }
+
+    function renderStoreProfileForm() {
+        if (!cachedStoreProfile) return;
+        const p = cachedStoreProfile;
+
+        const setVal = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.value = val || '';
+        };
+
+        setVal('cfg-store-name', p.storeName);
+        setVal('cfg-store-tagline', p.tagline);
+        setVal('cfg-store-desc', p.description);
+        setVal('cfg-store-address', p.address);
+        setVal('cfg-store-phone', p.phone);
+        setVal('cfg-store-whatsapp', p.whatsapp);
+        setVal('cfg-store-hours-weekday', p.hoursWeekday);
+        setVal('cfg-store-hours-weekend', p.hoursWeekend);
+        setVal('cfg-store-online-status', p.onlineStatus);
+        setVal('cfg-store-services', Array.isArray(p.featuredServices) ? p.featuredServices.join('\n') : '');
+    }
+
+    function setupStoreProfileEvents() {
+        if (storeProfileEventsBound) return;
+        const form = document.getElementById('form-store-profile');
+        if (!form) return;
+        storeProfileEventsBound = true;
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const getVal = (id) => {
+                const el = document.getElementById(id);
+                return el ? el.value.trim() : '';
+            };
+
+            const storeName = getVal('cfg-store-name');
+            const address = getVal('cfg-store-address');
+            const whatsapp = getVal('cfg-store-whatsapp');
+
+            if (!storeName || !address || !whatsapp) {
+                UI.showToast('Data Belum Lengkap', 'Nama toko, alamat workshop, dan nomor WhatsApp wajib diisi!', 'warning');
+                return;
+            }
+
+            const servicesRaw = getVal('cfg-store-services');
+            const featuredServices = servicesRaw
+                .split(/\r?\n/)
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            const submitBtn = document.getElementById('btn-save-store-profile');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan Profil Toko...';
+            }
+
+            const session = Security.getActiveSession() || {};
+            const payload = {
+                storeName,
+                tagline: getVal('cfg-store-tagline'),
+                description: getVal('cfg-store-desc'),
+                address,
+                phone: getVal('cfg-store-phone'),
+                whatsapp,
+                hoursWeekday: getVal('cfg-store-hours-weekday'),
+                hoursWeekend: getVal('cfg-store-hours-weekend'),
+                onlineStatus: getVal('cfg-store-online-status'),
+                featuredServices,
+                updatedBy: session.name || 'Master Admin'
+            };
+
+            try {
+                const res = await fetch('/api/store-profile', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (data.success && data.profile) {
+                    cachedStoreProfile = data.profile;
+                    Security.safeSetStorage('dm_store_profile', data.profile);
+                    renderStoreProfileForm();
+                    Security.logAuditEvent('STORE_PROFILE_UPDATED', `Memperbarui profil & info footer toko (${data.profile.storeName})`);
+                    renderSecurityAuditLogs();
+                    UI.showToast('Profil Toko Tersimpan! 🎉', 'Informasi alamat, jam buka, dan layanan unggulan langsung diperbarui di halaman pelanggan.', 'success');
+                } else {
+                    UI.showToast('Gagal Menyimpan', data.message || 'Terjadi kesalahan saat menyimpan profil toko', 'error');
+                }
+            } catch (err) {
+                console.error('Save store profile error:', err);
+                UI.showToast('Kesalahan Jaringan', 'Gagal menghubungi server database', 'error');
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-save"></i> Simpan Profil & Info Toko';
+                }
+            }
+        });
     }
 
     // ─── 8. Tab Switching Navigation ───

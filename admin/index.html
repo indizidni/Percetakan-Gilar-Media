@@ -281,6 +281,9 @@
                 <button type="button" class="admin-nav-tab" data-admin-tab="payment-config">
                     <i class="fas fa-qrcode"></i> Pengaturan Rekening & QRIS
                 </button>
+                <button type="button" class="admin-nav-tab" data-admin-tab="store-profile">
+                    <i class="fas fa-store"></i> Profil & Info Toko
+                </button>
             </div>
 
             <!-- Tab: Products & Price Management -->
@@ -725,6 +728,94 @@
                     <div style="display:flex; justify-content:flex-end;">
                         <button type="submit" class="btn btn-primary btn-lg" id="btn-save-payment-config" style="font-weight:800; font-size:0.95rem; padding:0.75rem 1.75rem;">
                             <i class="fas fa-save"></i> Simpan Pengaturan Rekening & QRIS
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Tab 7: Pengaturan Profil & Informasi Footer Toko -->
+            <div class="admin-section-pane" id="admin-pane-store-profile">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; flex-wrap:wrap; gap:1rem;">
+                    <div>
+                        <h3 style="margin-bottom: 0.2rem; font-size:1.2rem; font-weight:800; display:flex; align-items:center; gap:0.5rem;">
+                            <i class="fas fa-store" style="color:var(--accent-start)"></i> Profil, Lokasi & Informasi Toko (Footer Pelanggan)
+                        </h3>
+                        <p style="color:var(--text-secondary); font-size:0.85rem; margin:0;">
+                            Kelola identitas toko, alamat workshop, nomor telepon/WhatsApp, jam operasional, serta daftar layanan unggulan yang tampil di halaman pelanggan.
+                        </p>
+                    </div>
+                </div>
+
+                <form id="form-store-profile">
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:1.25rem; margin-bottom:1.5rem;">
+                        <!-- Box 1: Identitas & Deskripsi Toko -->
+                        <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); padding:1.25rem;">
+                            <div style="font-size:0.95rem; font-weight:800; color:#a78bfa; margin-bottom:0.85rem; display:flex; align-items:center; gap:0.5rem;">
+                                <i class="fas fa-print"></i> 1. Identitas & Deskripsi Toko
+                            </div>
+                            <div class="form-group" style="margin-bottom:0.85rem;">
+                                <label style="font-size:0.82rem; font-weight:700;">Nama Toko / Percetakan *</label>
+                                <input type="text" id="cfg-store-name" class="admin-filter-input" style="width:100%;" required placeholder="Contoh: PERCETAKAN GILAR MEDIA">
+                            </div>
+                            <div class="form-group" style="margin-bottom:0.85rem;">
+                                <label style="font-size:0.82rem; font-weight:700;">Slogan / Tagline Footer</label>
+                                <input type="text" id="cfg-store-tagline" class="admin-filter-input" style="width:100%;" placeholder="Contoh: Solusi Percetakan Digital Modern">
+                            </div>
+                            <div class="form-group" style="margin-bottom:0.5rem;">
+                                <label style="font-size:0.82rem; font-weight:700;">Deskripsi Singkat Toko</label>
+                                <textarea id="cfg-store-desc" rows="4" class="admin-filter-input" style="width:100%; resize:vertical;" placeholder="Deskripsi layanan percetakan Anda..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Box 2: Lokasi Workshop & Kontak -->
+                        <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); padding:1.25rem;">
+                            <div style="font-size:0.95rem; font-weight:800; color:#f59e0b; margin-bottom:0.85rem; display:flex; align-items:center; gap:0.5rem;">
+                                <i class="fas fa-map-marker-alt"></i> 2. Lokasi Workshop & Kontak
+                            </div>
+                            <div class="form-group" style="margin-bottom:0.85rem;">
+                                <label style="font-size:0.82rem; font-weight:700;">Alamat Workshop & Toko *</label>
+                                <textarea id="cfg-store-address" rows="3" class="admin-filter-input" style="width:100%; resize:vertical;" required placeholder="Contoh: Jl. Percetakan Utama No. 88, Jakarta"></textarea>
+                            </div>
+                            <div class="form-group" style="margin-bottom:0.85rem;">
+                                <label style="font-size:0.82rem; font-weight:700;">Nomor Telepon Toko</label>
+                                <input type="text" id="cfg-store-phone" class="admin-filter-input" style="width:100%;" placeholder="Contoh: (021) 555-8899">
+                            </div>
+                            <div class="form-group" style="margin-bottom:0.5rem;">
+                                <label style="font-size:0.82rem; font-weight:700;">Nomor WhatsApp Resmi *</label>
+                                <input type="text" id="cfg-store-whatsapp" class="admin-filter-input" style="width:100%;" required placeholder="Contoh: 0812-3456-7890">
+                            </div>
+                        </div>
+
+                        <!-- Box 3: Jam Operasional & Layanan Unggulan -->
+                        <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-xl); padding:1.25rem;">
+                            <div style="font-size:0.95rem; font-weight:800; color:#34d399; margin-bottom:0.85rem; display:flex; align-items:center; gap:0.5rem;">
+                                <i class="fas fa-clock"></i> 3. Jam Operasional & Layanan Unggulan
+                            </div>
+                            <div class="form-group" style="margin-bottom:0.75rem;">
+                                <label style="font-size:0.82rem; font-weight:700;">Jam Buka Hari Kerja (Senin – Sabtu)</label>
+                                <input type="text" id="cfg-store-hours-weekday" class="admin-filter-input" style="width:100%;" placeholder="Contoh: Senin - Sabtu: 08:00 - 22:00 WIB">
+                            </div>
+                            <div class="form-group" style="margin-bottom:0.75rem;">
+                                <label style="font-size:0.82rem; font-weight:700;">Jam Buka Minggu / Akhir Pekan</label>
+                                <input type="text" id="cfg-store-hours-weekend" class="admin-filter-input" style="width:100%;" placeholder="Contoh: Minggu: 09:00 - 18:00 WIB">
+                            </div>
+                            <div class="form-group" style="margin-bottom:0.75rem;">
+                                <label style="font-size:0.82rem; font-weight:700;">Label Status Toko Online</label>
+                                <input type="text" id="cfg-store-online-status" class="admin-filter-input" style="width:100%;" placeholder="Contoh: Toko Online Buka 24 Jam">
+                            </div>
+                            <div class="form-group" style="margin-bottom:0.25rem;">
+                                <label style="font-size:0.82rem; font-weight:700;">Daftar Layanan Unggulan <small style="color:var(--text-tertiary); font-weight:400;">(1 layanan per baris)</small></label>
+                                <textarea id="cfg-store-services" rows="4" class="admin-filter-input" style="width:100%; resize:vertical; line-height:1.5;" placeholder="Spanduk & Banner Flexi&#10;Stiker Label Vinil & Kromo"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+                        <small style="color:var(--text-secondary); font-size:0.82rem;">
+                            <i class="fas fa-info-circle" style="color:var(--accent-start);"></i> Perubahan langsung diterapkan pada bagian Footer halaman Pelanggan.
+                        </small>
+                        <button type="submit" class="btn btn-primary btn-lg" id="btn-save-store-profile" style="font-weight:800; font-size:0.95rem; padding:0.75rem 1.75rem;">
+                            <i class="fas fa-save"></i> Simpan Profil & Info Toko
                         </button>
                     </div>
                 </form>

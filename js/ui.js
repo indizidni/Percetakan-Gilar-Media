@@ -14,6 +14,67 @@ const UI = (() => {
         setupModalClose();
         setupBackToTop();
         setupAuthModalTrigger();
+        loadStoreProfile();
+    }
+
+    // ─── Dynamic Store Profile (Footer Synced with Master Admin) ───
+    function applyStoreProfile(profile) {
+        if (!profile) return;
+        const setText = (id, value) => {
+            const el = document.getElementById(id);
+            if (el && value !== undefined && value !== null) {
+                el.textContent = value;
+            }
+        };
+
+        setText('footer-store-name', profile.storeName);
+        setText('footer-store-desc', profile.description);
+        setText('footer-store-address', profile.address);
+        setText('footer-store-whatsapp', profile.whatsapp);
+        setText('footer-hours-weekday', profile.hoursWeekday);
+        setText('footer-hours-weekend', profile.hoursWeekend);
+        setText('footer-online-status', profile.onlineStatus);
+
+        const phoneRow = document.getElementById('footer-phone-row');
+        if (profile.phone && profile.phone.trim()) {
+            setText('footer-store-phone', profile.phone);
+            if (phoneRow) phoneRow.style.display = '';
+        } else if (phoneRow) {
+            phoneRow.style.display = 'none';
+        }
+
+        const servicesContainer = document.getElementById('footer-featured-services');
+        if (servicesContainer && Array.isArray(profile.featuredServices) && profile.featuredServices.length > 0) {
+            servicesContainer.innerHTML = profile.featuredServices
+                .map(item => `<span><i class="fas fa-check" style="color:var(--accent-start);"></i> ${Security.sanitizeHTML(item)}</span>`)
+                .join('');
+        }
+
+        const copyrightEl = document.getElementById('footer-copyright');
+        if (copyrightEl && profile.storeName) {
+            const year = Security.sanitizeHTML(profile.copyrightYear || '2026');
+            const name = Security.sanitizeHTML(profile.storeName);
+            const tagline = Security.sanitizeHTML(profile.tagline || 'Solusi Percetakan Digital Modern');
+            copyrightEl.innerHTML = `&copy; ${year} <strong>${name}</strong> — ${tagline}.`;
+        }
+    }
+
+    async function loadStoreProfile() {
+        if (!document.getElementById('footer-store-name')) return;
+        // Render cached local profile immediately if available, then refresh from server
+        const cached = Security.safeGetStorage('dm_store_profile');
+        if (cached) applyStoreProfile(cached);
+
+        try {
+            const res = await fetch('/api/store-profile');
+            const data = await res.json();
+            if (data.success && data.profile) {
+                Security.safeSetStorage('dm_store_profile', data.profile);
+                applyStoreProfile(data.profile);
+            }
+        } catch (err) {
+            console.warn('Load store profile warning:', err.message);
+        }
     }
 
     // ─── Theme Toggle ───

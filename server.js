@@ -37,6 +37,28 @@ const CATEGORIES_FILE = path.join(DATA_DIR, 'categories.json');
 const CASH_LEDGER_FILE = path.join(DATA_DIR, 'cash_ledger.json');
 const FINANCIAL_OVERRIDE_FILE = path.join(DATA_DIR, 'financial_override.json');
 const PAYMENT_SETTINGS_FILE = path.join(DATA_DIR, 'payment_settings.json');
+const STORE_PROFILE_FILE = path.join(DATA_DIR, 'store_profile.json');
+
+const DEFAULT_STORE_PROFILE = {
+    storeName: 'PERCETAKAN GILAR MEDIA',
+    tagline: 'Solusi Percetakan Digital Modern',
+    description: 'Solusi Percetakan Digital, Offset, Sablon Modern & Advertising Berkualitas. Melayani kebutuhan retail, promosi usaha, dan korporasi.',
+    address: 'Jl. Percetakan Utama No. 88, Jakarta',
+    phone: '(021) 555-8899',
+    whatsapp: '0812-3456-7890',
+    hoursWeekday: 'Senin - Sabtu: 08:00 - 22:00 WIB',
+    hoursWeekend: 'Minggu: 09:00 - 18:00 WIB',
+    onlineStatus: 'Toko Online Buka 24 Jam',
+    featuredServices: [
+        'Spanduk & Banner Flexi',
+        'Stiker Label Vinil & Kromo',
+        'Kartu Nama & Brosur Promosi',
+        'Sablon DTF & Kaos Custom'
+    ],
+    copyrightYear: '2026',
+    lastUpdated: new Date().toISOString(),
+    updatedBy: 'Master Admin'
+};
 
 // Helper: Safe Read & Write JSON with In-Memory / Cloud Tmp Fallback
 const memCache = {};
@@ -532,6 +554,66 @@ const requestHandler = async (req, res) => {
                     success: true,
                     message: 'Pengaturan rekening & QRIS toko berhasil disimpan!',
                     settings: updated
+                });
+            }
+
+            // ── 7d. GET /api/store-profile (Profil, Lokasi, Jam Operasional & Layanan Unggulan) ──
+            if (pathname === '/api/store-profile' && req.method === 'GET') {
+                const saved = readJSON(STORE_PROFILE_FILE, DEFAULT_STORE_PROFILE);
+                const profile = { ...DEFAULT_STORE_PROFILE, ...saved };
+                return sendJSON(res, 200, { success: true, profile });
+            }
+
+            // ── 7e. POST /api/store-profile (Update Profil & Footer Toko dari Master Admin) ──
+            if (pathname === '/api/store-profile' && req.method === 'POST') {
+                const body = await parseBody(req);
+                const current = readJSON(STORE_PROFILE_FILE, DEFAULT_STORE_PROFILE);
+
+                const storeName = String(body.storeName || current.storeName || DEFAULT_STORE_PROFILE.storeName).trim();
+                const address = String(body.address || current.address || DEFAULT_STORE_PROFILE.address).trim();
+                const whatsapp = String(body.whatsapp || current.whatsapp || DEFAULT_STORE_PROFILE.whatsapp).trim();
+
+                if (!storeName || !address) {
+                    return sendJSON(res, 400, { success: false, message: 'Nama toko dan alamat workshop wajib diisi!' });
+                }
+
+                let featuredServices = current.featuredServices || DEFAULT_STORE_PROFILE.featuredServices;
+                if (Array.isArray(body.featuredServices)) {
+                    featuredServices = body.featuredServices
+                        .map(s => String(s || '').trim())
+                        .filter(Boolean)
+                        .slice(0, 12);
+                } else if (typeof body.featuredServices === 'string') {
+                    featuredServices = body.featuredServices
+                        .split(/\r?\n/)
+                        .map(s => s.trim())
+                        .filter(Boolean)
+                        .slice(0, 12);
+                }
+
+                const updated = {
+                    ...DEFAULT_STORE_PROFILE,
+                    ...current,
+                    storeName,
+                    tagline: String(body.tagline !== undefined ? body.tagline : current.tagline || DEFAULT_STORE_PROFILE.tagline).trim(),
+                    description: String(body.description !== undefined ? body.description : current.description || DEFAULT_STORE_PROFILE.description).trim(),
+                    address,
+                    phone: String(body.phone !== undefined ? body.phone : current.phone || '').trim(),
+                    whatsapp,
+                    hoursWeekday: String(body.hoursWeekday !== undefined ? body.hoursWeekday : current.hoursWeekday || '').trim(),
+                    hoursWeekend: String(body.hoursWeekend !== undefined ? body.hoursWeekend : current.hoursWeekend || '').trim(),
+                    onlineStatus: String(body.onlineStatus !== undefined ? body.onlineStatus : current.onlineStatus || '').trim(),
+                    featuredServices: featuredServices.length > 0 ? featuredServices : DEFAULT_STORE_PROFILE.featuredServices,
+                    copyrightYear: String(body.copyrightYear || current.copyrightYear || '2026').trim(),
+                    lastUpdated: new Date().toISOString(),
+                    updatedBy: body.updatedBy || 'Master Admin'
+                };
+
+                writeJSON(STORE_PROFILE_FILE, updated);
+                return sendJSON(res, 200, {
+                    success: true,
+                    message: 'Profil & informasi toko berhasil disimpan dan langsung diperbarui di halaman pelanggan!',
+                    profile: updated
                 });
             }
 
