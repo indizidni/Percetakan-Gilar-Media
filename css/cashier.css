@@ -120,7 +120,7 @@
 .pos-item-card:hover {
     border-color: var(--accent-start);
     transform: translateY(-3px);
-    box-shadow: 0 10px 20px -5px rgba(6, 182, 212, 0.25);
+    box-shadow: 0 10px 20px -5px rgba(139, 92, 246, 0.28);
 }
 
 .pos-item-card img {
@@ -272,52 +272,300 @@
     color: #d97706;
 }
 
-/* Machine Queue Section */
-.queue-filter-chips {
-    display: flex;
-    gap: 0.5rem;
-    margin: 1.25rem 0;
-    flex-wrap: wrap;
+/* ============================================
+   MACHINE JOB QUEUE SECTION (ANTRIAN PRODUKSI)
+   ============================================ */
+.queue-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-2xl);
+    padding: 1.75rem 2rem;
+    margin-bottom: 3rem;
+    box-shadow: var(--shadow-md);
 }
 
-.queue-chip {
-    padding: 0.5rem 1.15rem;
+.queue-filter-chips,
+.queue-filter-buttons {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.queue-chip,
+.queue-filter-btn {
+    padding: 0.5rem 1.05rem;
     border-radius: var(--radius-full);
-    background: var(--bg-card);
+    background: var(--bg-secondary);
     border: 1px solid var(--border-color);
     color: var(--text-secondary);
     font-size: 0.82rem;
     font-weight: 700;
     cursor: pointer;
     transition: all var(--transition-fast);
+    white-space: nowrap;
 }
 
-.queue-chip.active {
-    background: var(--gradient-primary);
+.queue-chip:hover,
+.queue-filter-btn:hover {
+    border-color: rgba(245, 158, 11, 0.55);
+    color: #fbbf24;
+    background: rgba(245, 158, 11, 0.08);
+}
+
+.queue-chip.active,
+.queue-filter-btn.active {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
     border-color: transparent;
-    color: white;
-    box-shadow: 0 4px 15px rgba(6, 182, 212, 0.35);
+    color: #0f172a;
+    font-weight: 800;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
 }
 
-.queue-grid {
+.queue-grid,
+.queue-cards-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
     gap: 1.25rem;
+    align-items: stretch;
 }
 
-.queue-job-card {
-    background: var(--bg-card);
+.queue-job-card,
+.queue-card {
+    background: var(--bg-secondary);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-xl);
-    padding: 1.35rem;
+    padding: 1.25rem 1.35rem;
     box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.9rem;
     transition: all var(--transition-fast);
 }
 
-.queue-job-card:hover {
-    border-color: var(--accent-start);
+.queue-card.channel-online {
+    border-left: 4px solid #8b5cf6;
+}
+
+.queue-card.channel-offline {
+    border-left: 4px solid #f59e0b;
+}
+
+.queue-job-card:hover,
+.queue-card:hover {
+    border-color: rgba(139, 92, 246, 0.45);
     transform: translateY(-2px);
-    box-shadow: var(--shadow-md);
+    box-shadow: 0 12px 26px -8px rgba(0, 0, 0, 0.4);
+}
+
+.queue-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.queue-id {
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: 0.25px;
+}
+
+.queue-card .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.24rem 0.65rem;
+    border-radius: var(--radius-full);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+}
+
+.queue-card .badge-new {
+    background: rgba(139, 92, 246, 0.16);
+    color: #c4b5fd;
+    border: 1px solid rgba(139, 92, 246, 0.42);
+}
+
+.queue-card .badge-hot {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.42);
+}
+
+.queue-card .badge-success {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.42);
+}
+
+.queue-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.75rem;
+    border-radius: var(--radius-full);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    background: rgba(148, 163, 184, 0.15);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+}
+
+.queue-status-badge.badge-status-verifikasi-desain,
+.queue-status-badge.badge-status-antrian-mesin {
+    background: rgba(139, 92, 246, 0.16);
+    color: #c4b5fd;
+    border-color: rgba(139, 92, 246, 0.4);
+}
+
+.queue-status-badge.badge-status-proses-printing {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+    border-color: rgba(245, 158, 11, 0.45);
+}
+
+.queue-status-badge.badge-status-finishing-qc {
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.4);
+}
+
+.queue-status-badge.badge-status-siap-diambil-dikirim,
+.queue-status-badge.badge-status-selesai {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border-color: rgba(16, 185, 129, 0.45);
+}
+
+.queue-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+}
+
+.queue-body p {
+    margin: 0;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.queue-body p strong {
+    color: var(--text-primary);
+}
+
+.queue-items-box {
+    background: rgba(15, 23, 42, 0.45);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 0.75rem 0.95rem;
+    font-size: 0.83rem;
+}
+
+.queue-items-box strong {
+    display: block;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--text-tertiary);
+    margin-bottom: 0.4rem;
+}
+
+.queue-items-box ul {
+    list-style: disc;
+    padding-left: 1.15rem;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.queue-items-box li {
+    color: var(--text-primary);
+    line-height: 1.45;
+}
+
+.queue-items-box li em {
+    color: var(--text-secondary);
+    font-style: normal;
+}
+
+.queue-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.queue-actions > small {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-tertiary);
+}
+
+.queue-action-buttons {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+
+.queue-action-buttons .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.42rem 0.78rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    border-radius: var(--radius-md);
+    line-height: 1.2;
+}
+
+.btn-warning {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #0f172a !important;
+    border: 1px solid transparent;
+    box-shadow: 0 3px 10px rgba(245, 158, 11, 0.28);
+}
+
+.btn-warning:hover {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(245, 158, 11, 0.4);
+}
+
+@media (max-width: 768px) {
+    .queue-section {
+        padding: 1.25rem;
+    }
+
+    .queue-cards-grid,
+    .queue-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .queue-actions {
+        flex-direction: column;
+        align-items: flex-start;
+    }
 }
 
 /* ============================================

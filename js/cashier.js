@@ -596,9 +596,9 @@ const CashierModule = (() => {
 
         if (filtered.length === 0) {
             list.innerHTML = `
-                <div style="text-align: center; padding: 3rem; color: var(--text-tertiary);">
-                    <i class="fas fa-check-circle" style="font-size: 3rem; color: var(--success); margin-bottom: 0.75rem;"></i>
-                    <p>Semua antrian cetak telah selesai diproses!</p>
+                <div style="grid-column: 1 / -1; text-align: center; padding: 3rem; color: var(--text-tertiary); background: var(--bg-secondary); border: 1px dashed var(--border-color); border-radius: var(--radius-xl);">
+                    <i class="fas fa-check-circle" style="font-size: 2.5rem; color: var(--success); margin-bottom: 0.75rem; display:block;"></i>
+                    <p style="margin:0; font-weight:600;">Semua antrian cetak pada filter ini telah selesai diproses!</p>
                 </div>
             `;
             return;
