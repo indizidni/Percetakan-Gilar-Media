@@ -496,39 +496,9 @@ const CustomerModule = (() => {
         }
     }
 
-    // ─── Theme Toggle (Midnight Obsidian Dark Luxury <-> Light) ───
+    // ─── Theme Toggle (Handled centrally by UI.setupThemeToggle in js/ui.js) ───
     function setupThemeToggle() {
-        const toggleBtn = document.getElementById('theme-toggle');
-        const html = document.documentElement;
-
-        // Default to 'dark' for Midnight Obsidian & Neon CMYK
-        const savedTheme = localStorage.getItem('digital_media_theme') || 'dark';
-        html.setAttribute('data-theme', savedTheme);
-        updateToggleIcon(savedTheme);
-
-        if (toggleBtn) {
-            toggleBtn.addEventListener('click', () => {
-                const current = html.getAttribute('data-theme') || 'dark';
-                const next = current === 'dark' ? 'light' : 'dark';
-                html.setAttribute('data-theme', next);
-                localStorage.setItem('digital_media_theme', next);
-                updateToggleIcon(next);
-            });
-        }
-
-        function updateToggleIcon(theme) {
-            if (!toggleBtn) return;
-            const icon = toggleBtn.querySelector('i');
-            if (icon) {
-                if (theme === 'dark') {
-                    icon.className = 'fas fa-sun';
-                    toggleBtn.setAttribute('title', 'Beralih ke Mode Terang');
-                } else {
-                    icon.className = 'fas fa-moon';
-                    toggleBtn.setAttribute('title', 'Beralih ke Mode Gelap Obsidian');
-                }
-            }
-        }
+        // Delegated to js/ui.js to prevent duplicate click listeners cancelling each other
     }
 
     // ─── Setup Order Tracking via Server API ───
