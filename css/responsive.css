@@ -182,19 +182,21 @@
     }
 
     .checkout-modal {
-        max-height: 100vh;
-        border-radius: 0;
+        max-height: calc(100vh - 2.5rem);
+        border-radius: var(--radius-xl);
     }
 
     .modal-overlay {
-        padding: 0;
-        align-items: flex-end;
+        padding: 1.25rem;
+        align-items: center;
+        justify-content: center;
     }
 
     .modal {
-        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-        max-height: 95vh;
+        border-radius: var(--radius-xl);
+        max-height: calc(100vh - 2.5rem);
         overflow-y: auto;
+        margin: auto;
     }
 }
 
