@@ -317,6 +317,7 @@ const requestHandler = async (req, res) => {
                     change: body.change || 0,
                     items: body.items,
                     total: total,
+                    priority: body.priority === 'priority' ? 'priority' : 'normal',
                     status: body.status || 'Verifikasi Desain'
                 };
 
@@ -348,6 +349,9 @@ const requestHandler = async (req, res) => {
                 }
 
                 found.status = newStatus;
+                if (body.priority === 'priority' || body.priority === 'normal') {
+                    found.priority = body.priority;
+                }
                 if (newStatus === 'Selesai (Sudah Diambil)' || newStatus === 'Selesai') {
                     found.pickedUpAt = new Date().toISOString();
                     found.pickedUpBy = body.operator || 'Kasir';

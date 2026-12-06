@@ -407,6 +407,13 @@
     border: 1px solid rgba(16, 185, 129, 0.42);
 }
 
+.queue-card .badge-priority {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(217, 119, 6, 0.25));
+    color: #fde68a;
+    border: 1px solid rgba(245, 158, 11, 0.65);
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.22);
+}
+
 .queue-status-badge {
     display: inline-flex;
     align-items: center;

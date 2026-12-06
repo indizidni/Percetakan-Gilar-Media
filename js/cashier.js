@@ -312,6 +312,9 @@ const CashierModule = (() => {
         const customerAddress = Security.sanitizeInput(custAddrInput ? custAddrInput.value : '') || 'Ambil di Toko';
         const paymentRadio = document.querySelector('input[name="pos_payment"]:checked');
         const paymentMethod = paymentRadio ? paymentRadio.value : 'tunai';
+        const queueModeRadio = document.querySelector('input[name="pos_queue_mode"]:checked');
+        const queueMode = queueModeRadio ? queueModeRadio.value : 'normal';
+        const isPriority = queueMode === 'priority';
         const total = getPOSTotal();
         const cashReceived = parseFloat(document.getElementById('pos-cash-received').value) || total;
 
@@ -343,7 +346,8 @@ const CashierModule = (() => {
             change: paymentMethod === 'tunai' ? Math.max(0, cashReceived - total) : 0,
             items: [...posCart],
             total,
-            status: 'Proses Printing'
+            priority: isPriority ? 'priority' : 'normal',
+            status: isPriority ? 'Proses Printing' : 'Antrian Mesin'
         };
 
         // Save order locally and sync to server API (data/orders.json)
@@ -379,6 +383,8 @@ const CashierModule = (() => {
         if (custPhoneEl) custPhoneEl.value = '';
         if (custAddrEl) custAddrEl.value = '';
         if (cashRecEl) cashRecEl.value = '';
+        const normalModeRadio = document.querySelector('input[name="pos_queue_mode"][value="normal"]');
+        if (normalModeRadio) normalModeRadio.checked = true;
         calculatePOSChange();
 
         // Update Job Queue
@@ -489,6 +495,12 @@ const CashierModule = (() => {
                         <span>SALURAN</span>
                         <span>${Security.sanitizeHTML(channelText)}</span>
                     </div>
+                    ${order.priority === 'priority' ? `
+                        <div class="receipt-meta-row">
+                            <span>ANTRIAN</span>
+                            <strong style="color:#d97706;">PRIORITAS (LANGSUNG CETAK)</strong>
+                        </div>
+                    ` : ''}
                 </div>
 
                 <div class="receipt-cut-line">------------------------------------------------</div>
@@ -626,9 +638,24 @@ const CashierModule = (() => {
         const allOrders = Security.safeGetStorage('dm_all_orders') || [];
 
         let filtered = allOrders;
-        if (queueFilter !== 'all') {
+        if (queueFilter === 'Antrian Mesin') {
+            filtered = allOrders.filter(o => o.status === 'Antrian Mesin' || o.status === 'Antrian Mesin Cetak');
+        } else if (queueFilter !== 'all') {
             filtered = allOrders.filter(o => o.status === queueFilter);
         }
+
+        // Urutkan: Pesanan Prioritas (yang belum diambil) di atas, diikuti urutan waktu
+        filtered = [...filtered].sort((a, b) => {
+            const aDone = a.status === 'Selesai (Sudah Diambil)' || a.status === 'Selesai';
+            const bDone = b.status === 'Selesai (Sudah Diambil)' || b.status === 'Selesai';
+            const aPri = a.priority === 'priority' && !aDone ? 1 : 0;
+            const bPri = b.priority === 'priority' && !bDone ? 1 : 0;
+            if (aPri !== bPri) return bPri - aPri;
+            if (queueFilter === 'Antrian Mesin') {
+                return new Date(a.createdAt || 0) - new Date(b.createdAt || 0); // FIFO: paling awal di atas
+            }
+            return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+        });
 
         if (filtered.length === 0) {
             list.innerHTML = `
@@ -670,6 +697,7 @@ const CashierModule = (() => {
                         <span class="badge ${o.channel === 'online' ? 'badge-new' : 'badge-hot'}">
                             ${o.channel === 'online' ? '<i class="fas fa-globe"></i> ONLINE WEB' : '<i class="fas fa-store"></i> TOKO OFFLINE'}
                         </span>
+                        ${o.priority === 'priority' ? '<span class="badge badge-priority"><i class="fas fa-bolt"></i> PRIORITAS</span>' : ''}
                         <strong class="queue-id">${o.id}</strong>
                         ${payBadgeHtml}
                     </div>

@@ -314,6 +314,23 @@
                         </div>
                     </div>
 
+                    <!-- Mode Antrian Produksi (Sesuai Kesepakatan Konsumen) -->
+                    <div style="margin-bottom:0.95rem;">
+                        <label style="font-size:0.8rem; font-weight:700; color:var(--text-secondary); display:block; margin-bottom:0.4rem;">
+                            <i class="fas fa-bolt" style="color:#f59e0b;"></i> Mode Antrian Cetak (Sesuai Konsumen):
+                        </label>
+                        <div class="pos-payment-radios" style="margin-bottom:0;">
+                            <label title="Masuk antrian gabungan bersama pesanan online secara urut waktu">
+                                <input type="radio" name="pos_queue_mode" value="normal" checked>
+                                <i class="fas fa-list-ol" style="color:#a78bfa;"></i> Antrian Mesin
+                            </label>
+                            <label title="Konsumen menunggu di tempat / cetak kilat prioritas">
+                                <input type="radio" name="pos_queue_mode" value="priority">
+                                <i class="fas fa-bolt" style="color:#f59e0b;"></i> Langsung Cetak
+                            </label>
+                        </div>
+                    </div>
+
                     <!-- Payment Methods (Cash vs QRIS) -->
                     <div class="pos-payment-radios">
                         <label>
@@ -374,6 +391,8 @@
                         <button type="button" class="queue-filter-btn active" data-queue-filter="all">Semua</button>
                         <button type="button" class="queue-filter-btn" data-queue-filter="Verifikasi Desain">Verifikasi
                             Desain</button>
+                        <button type="button" class="queue-filter-btn" data-queue-filter="Antrian Mesin">Antrian
+                            Mesin</button>
                         <button type="button" class="queue-filter-btn" data-queue-filter="Proses Printing">Sedang
                             Dicetak</button>
                         <button type="button" class="queue-filter-btn"
