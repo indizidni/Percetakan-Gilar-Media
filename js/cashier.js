@@ -997,6 +997,42 @@ const CashierModule = (() => {
             });
         }
 
+        const btnRecap = document.getElementById('btn-open-cashier-recap');
+        if (btnRecap) {
+            btnRecap.addEventListener('click', async () => {
+                await syncCashLedger();
+                try {
+                    const ordRes = await fetch('/api/orders');
+                    const ordData = await ordRes.json();
+                    if (ordData.success && Array.isArray(ordData.orders)) {
+                        Security.safeSetStorage('dm_all_orders', ordData.orders);
+                    }
+                } catch (_) {}
+                renderCashierRecapModal();
+                UI.openModal('modal-cashier-recap');
+            });
+        }
+
+        const recapPeriodEl = document.getElementById('recap-period-filter');
+        const recapChannelEl = document.getElementById('recap-channel-filter');
+        if (recapPeriodEl) recapPeriodEl.addEventListener('change', renderCashierRecapModal);
+        if (recapChannelEl) recapChannelEl.addEventListener('change', renderCashierRecapModal);
+
+        const btnExportExcel = document.getElementById('btn-export-cashier-excel');
+        if (btnExportExcel) {
+            btnExportExcel.addEventListener('click', exportCashierRecapExcel);
+        }
+
+        const btnExportCsv = document.getElementById('btn-export-cashier-csv');
+        if (btnExportCsv) {
+            btnExportCsv.addEventListener('click', exportCashierRecapCSV);
+        }
+
+        const btnPrintRecap = document.getElementById('btn-print-cashier-recap');
+        if (btnPrintRecap) {
+            btnPrintRecap.addEventListener('click', printCashierRecapReport);
+        }
+
         // 2. Quick tender pills for Modal In
         document.querySelectorAll('.btn-quick-cash-in').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -1189,6 +1225,506 @@ const CashierModule = (() => {
                 </tr>
             `;
         }).join('');
+    }
+
+    // ─── 6. Rekap Kasir & Ekspor Excel (SpreadsheetML Multi-Sheet) / CSV / PDF ───
+    function getCashierRecapDataset() {
+        const periodEl = document.getElementById('recap-period-filter');
+        const channelEl = document.getElementById('recap-channel-filter');
+        const period = periodEl ? periodEl.value : 'all';
+        const channel = channelEl ? channelEl.value : 'offline';
+
+        const now = new Date();
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const startOfWeek = startOfToday - (6 * 24 * 60 * 60 * 1000);
+        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+
+        const isInPeriod = (isoDate) => {
+            if (period === 'all') return true;
+            const ts = new Date(isoDate || 0).getTime();
+            if (isNaN(ts)) return false;
+            if (period === 'today') return ts >= startOfToday;
+            if (period === 'week') return ts >= startOfWeek;
+            if (period === 'month') return ts >= startOfMonth;
+            return true;
+        };
+
+        const allOrders = Security.safeGetStorage('dm_all_orders') || [];
+        const orders = allOrders.filter(o => {
+            if (channel === 'offline' && o.channel !== 'offline') return false;
+            return isInPeriod(o.createdAt);
+        });
+
+        const initialFloat = cachedCashLedger.initialFloat !== undefined ? cachedCashLedger.initialFloat : 200000;
+        const allLogs = cachedCashLedger.logs || [];
+        const logs = allLogs.filter(l => isInPeriod(l.timestamp));
+
+        const totalSales = orders.reduce((s, o) => s + (o.total || 0), 0);
+        const totalPaid = orders.reduce((s, o) => {
+            if (o.amountPaid !== undefined) return s + (o.amountPaid || 0);
+            return s + (o.paymentStatus === 'belum_bayar' ? 0 : (o.total || 0));
+        }, 0);
+        const totalRemaining = orders.reduce((s, o) => s + (o.remainingBalance || 0), 0);
+
+        const cashSales = orders
+            .filter(o => (o.paymentMethod || '').toLowerCase() === 'tunai' || (o.paymentMethod || '').toLowerCase() === 'cod')
+            .reduce((s, o) => s + (o.amountPaid !== undefined ? o.amountPaid : (o.total || 0)), 0);
+        const nonCashSales = Math.max(0, totalPaid - cashSales);
+
+        const cashInManual = logs.filter(l => l.type === 'in').reduce((s, l) => s + (l.amount || 0), 0);
+        const cashOutManual = logs.filter(l => l.type === 'out').reduce((s, l) => s + (l.amount || 0), 0);
+        const netManual = cashInManual - cashOutManual;
+        const totalDrawer = initialFloat + cashSales + cashInManual - cashOutManual;
+
+        const periodLabels = {
+            all: 'Semua Waktu',
+            today: `Hari Ini (${now.toLocaleDateString('id-ID')})`,
+            week: '7 Hari Terakhir',
+            month: `Bulan ${now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}`
+        };
+
+        return {
+            period,
+            periodLabel: periodLabels[period] || 'Semua Waktu',
+            channel,
+            channelLabel: channel === 'offline' ? 'Khusus Kasir Toko (Offline)' : 'Semua Saluran (Offline + Online)',
+            orders,
+            logs,
+            initialFloat,
+            totalSales,
+            totalPaid,
+            totalRemaining,
+            cashSales,
+            nonCashSales,
+            cashInManual,
+            cashOutManual,
+            netManual,
+            totalDrawer
+        };
+    }
+
+    function renderCashierRecapModal() {
+        const ds = getCashierRecapDataset();
+
+        setElText('recap-meta-count', `${ds.orders.length} Transaksi • ${ds.logs.length} Mutasi Kas`);
+        setElText('recap-kpi-float', formatRupiah(ds.initialFloat));
+        setElText('recap-kpi-sales', formatRupiah(ds.totalSales));
+        setElText('recap-kpi-sales-sub', `Tunai: ${formatRupiah(ds.cashSales)} | Non-Tunai: ${formatRupiah(ds.nonCashSales)}`);
+        setElText('recap-kpi-manual', (ds.netManual >= 0 ? '+' : '') + formatRupiah(ds.netManual));
+        setElText('recap-kpi-manual-sub', `+${formatRupiah(ds.cashInManual)} / -${formatRupiah(ds.cashOutManual)}`);
+        setElText('recap-kpi-drawer', formatRupiah(ds.totalDrawer));
+
+        const tbody = document.getElementById('recap-orders-tbody');
+        if (!tbody) return;
+
+        if (ds.orders.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" style="text-align:center; padding:1.75rem; color:var(--text-tertiary);">
+                        Belum ada transaksi pada periode &amp; cakupan yang dipilih.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        tbody.innerHTML = ds.orders.map(o => {
+            const itemsSummary = (o.items || []).map(it => `${it.name}${it.specs ? ` (${it.specs})` : ''}`).join(', ');
+            const paid = o.amountPaid !== undefined ? o.amountPaid : (o.total || 0);
+            const dt = new Date(o.createdAt).toLocaleString('id-ID', {
+                day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+            return `
+                <tr>
+                    <td>
+                        <strong style="font-family:var(--font-mono); color:var(--accent-start); font-size:0.76rem;">${Security.sanitizeHTML(o.id)}</strong>
+                        <div style="font-size:0.7rem; color:var(--text-tertiary);">${dt}</div>
+                    </td>
+                    <td>
+                        <strong>${Security.sanitizeHTML((o.customer && o.customer.name) || 'Pelanggan Walk-In')}</strong>
+                        <div style="font-size:0.7rem; color:var(--text-tertiary);">${Security.sanitizeHTML((o.customer && o.customer.phone) || '-')}</div>
+                    </td>
+                    <td style="max-width:210px; line-height:1.35;">${Security.sanitizeHTML(itemsSummary || '-')}</td>
+                    <td><span style="text-transform:uppercase; font-weight:700; font-size:0.72rem;">${Security.sanitizeHTML(o.paymentMethod || 'tunai')}</span></td>
+                    <td style="text-align:right; font-family:var(--font-mono); font-weight:700;">${formatRupiah(o.total || 0)}</td>
+                    <td style="text-align:right; font-family:var(--font-mono); font-weight:700; color:#10b981;">${formatRupiah(paid)}</td>
+                    <td><span style="font-size:0.72rem; font-weight:700;">${Security.sanitizeHTML(o.status || '-')}</span></td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function escapeXml(val) {
+        return String(val === undefined || val === null ? '' : val)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&apos;');
+    }
+
+    function xmlCell(value, type = 'String', styleId = 'Default') {
+        const safe = type === 'Number' ? (Number(value) || 0) : escapeXml(value);
+        return `<Cell ss:StyleID="${styleId}"><Data ss:Type="${type}">${safe}</Data></Cell>`;
+    }
+
+    function triggerFileDownload(content, filename, mimeType) {
+        const blob = new Blob(['\uFEFF' + content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportCashierRecapExcel() {
+        const ds = getCashierRecapDataset();
+        const store = getActiveStoreProfile();
+        const session = Security.getActiveSession() || {};
+        const now = new Date();
+        const dateStamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+
+        // Sheet 1: Ringkasan Kasir
+        const sheet1Rows = [
+            `<Row>${xmlCell(`REKAP LAPORAN KASIR — ${store.storeName}`, 'String', 'Title')}</Row>`,
+            `<Row>${xmlCell(`${store.address} | WA: ${store.whatsapp}${store.phone ? ` | Telp: ${store.phone}` : ''}`, 'String', 'Subtitle')}</Row>`,
+            `<Row></Row>`,
+            `<Row>${xmlCell('Periode Rekap', 'String', 'Bold')}${xmlCell(ds.periodLabel, 'String', 'Default')}</Row>`,
+            `<Row>${xmlCell('Cakupan Data', 'String', 'Bold')}${xmlCell(ds.channelLabel, 'String', 'Default')}</Row>`,
+            `<Row>${xmlCell('Petugas Kasir', 'String', 'Bold')}${xmlCell(session.name || 'Kasir / Operator', 'String', 'Default')}</Row>`,
+            `<Row>${xmlCell('Tanggal Ekspor', 'String', 'Bold')}${xmlCell(now.toLocaleString('id-ID'), 'String', 'Default')}</Row>`,
+            `<Row></Row>`,
+            `<Row>${xmlCell('KOMPONEN REKAPITULASI KAS', 'String', 'Header')}${xmlCell('NOMINAL (Rp)', 'String', 'Header')}${xmlCell('KETERANGAN', 'String', 'Header')}</Row>`,
+            `<Row>${xmlCell('Modal Awal Uang Kembalian (Pemilik)', 'String', 'Default')}${xmlCell(ds.initialFloat, 'Number', 'Currency')}${xmlCell('Modal awal laci kasir', 'String', 'Default')}</Row>`,
+            `<Row>${xmlCell('Total Omset Transaksi (Bruto)', 'String', 'Default')}${xmlCell(ds.totalSales, 'Number', 'Currency')}${xmlCell(`${ds.orders.length} nota transaksi`, 'String', 'Default')}</Row>`,
+            `<Row>${xmlCell('Pemasukan Tunai (Masuk Laci)', 'String', 'Default')}${xmlCell(ds.cashSales, 'Number', 'Currency')}${xmlCell('Pembayaran tunai / COD', 'String', 'Default')}</Row>`,
+            `<Row>${xmlCell('Pemasukan Non-Tunai (QRIS / Transfer / E-Wallet)', 'String', 'Default')}${xmlCell(ds.nonCashSales, 'Number', 'Currency')}${xmlCell('Masuk rekening / saldo merchant', 'String', 'Default')}</Row>`,
+            `<Row>${xmlCell('Sisa Tagihan / Piutang DP', 'String', 'Default')}${xmlCell(ds.totalRemaining, 'Number', 'Currency')}${xmlCell('Belum dilunasi pelanggan', 'String', 'Default')}</Row>`,
+            `<Row>${xmlCell('Kas Masuk Manual Tambahan', 'String', 'Default')}${xmlCell(ds.cashInManual, 'Number', 'Currency')}${xmlCell('Tambahan kas laci manual', 'String', 'Default')}</Row>`,
+            `<Row>${xmlCell('Pengeluaran Kas Kecil Operasional', 'String', 'Default')}${xmlCell(-ds.cashOutManual, 'Number', 'Currency')}${xmlCell('Pengeluaran operasional dari laci', 'String', 'Default')}</Row>`,
+            `<Row>${xmlCell('TOTAL UANG FISIK WAJIB DI LACI', 'String', 'TotalLabel')}${xmlCell(ds.totalDrawer, 'Number', 'TotalCurrency')}${xmlCell('Modal Awal + Tunai + Kas Masuk - Pengeluaran', 'String', 'TotalLabel')}</Row>`
+        ].join('\n');
+
+        // Sheet 2: Rincian Transaksi
+        const txHeader = `<Row>
+            ${xmlCell('No', 'String', 'Header')}
+            ${xmlCell('Tanggal & Jam', 'String', 'Header')}
+            ${xmlCell('No. Nota', 'String', 'Header')}
+            ${xmlCell('Saluran', 'String', 'Header')}
+            ${xmlCell('Nama Pelanggan', 'String', 'Header')}
+            ${xmlCell('No. WhatsApp', 'String', 'Header')}
+            ${xmlCell('Alamat Pelanggan', 'String', 'Header')}
+            ${xmlCell('Rincian Item & Spesifikasi', 'String', 'Header')}
+            ${xmlCell('Metode Bayar', 'String', 'Header')}
+            ${xmlCell('Status Bayar', 'String', 'Header')}
+            ${xmlCell('Total Tagihan (Rp)', 'String', 'Header')}
+            ${xmlCell('Terbayar (Rp)', 'String', 'Header')}
+            ${xmlCell('Sisa DP (Rp)', 'String', 'Header')}
+            ${xmlCell('Status Produksi', 'String', 'Header')}
+        </Row>`;
+
+        const txRows = ds.orders.map((o, i) => {
+            const itemsText = (o.items || []).map(it => `${it.name}${it.specs ? ` (${it.specs})` : ''}`).join('; ');
+            const paid = o.amountPaid !== undefined ? o.amountPaid : (o.total || 0);
+            const rem = o.remainingBalance || 0;
+            return `<Row>
+                ${xmlCell(i + 1, 'Number', 'Center')}
+                ${xmlCell(new Date(o.createdAt).toLocaleString('id-ID'), 'String', 'Default')}
+                ${xmlCell(o.id, 'String', 'Bold')}
+                ${xmlCell(o.channel === 'online' ? 'Online Web' : 'Kasir Offline', 'String', 'Default')}
+                ${xmlCell((o.customer && o.customer.name) || 'Pelanggan Walk-In', 'String', 'Default')}
+                ${xmlCell((o.customer && o.customer.phone) || '-', 'String', 'Default')}
+                ${xmlCell((o.customer && o.customer.address) || '-', 'String', 'Default')}
+                ${xmlCell(itemsText || '-', 'String', 'Default')}
+                ${xmlCell((o.paymentMethod || 'tunai').toUpperCase(), 'String', 'Center')}
+                ${xmlCell((o.paymentStatus || 'lunas').toUpperCase(), 'String', 'Center')}
+                ${xmlCell(o.total || 0, 'Number', 'Currency')}
+                ${xmlCell(paid, 'Number', 'Currency')}
+                ${xmlCell(rem, 'Number', 'Currency')}
+                ${xmlCell(o.status || '-', 'String', 'Default')}
+            </Row>`;
+        }).join('\n');
+
+        const txTotalRow = `<Row>
+            ${xmlCell('', 'String', 'TotalLabel')}
+            ${xmlCell('TOTAL KESELURUHAN', 'String', 'TotalLabel')}
+            ${xmlCell(`${ds.orders.length} Nota`, 'String', 'TotalLabel')}
+            ${xmlCell('', 'String', 'TotalLabel')}
+            ${xmlCell('', 'String', 'TotalLabel')}
+            ${xmlCell('', 'String', 'TotalLabel')}
+            ${xmlCell('', 'String', 'TotalLabel')}
+            ${xmlCell('', 'String', 'TotalLabel')}
+            ${xmlCell('', 'String', 'TotalLabel')}
+            ${xmlCell('', 'String', 'TotalLabel')}
+            ${xmlCell(ds.totalSales, 'Number', 'TotalCurrency')}
+            ${xmlCell(ds.totalPaid, 'Number', 'TotalCurrency')}
+            ${xmlCell(ds.totalRemaining, 'Number', 'TotalCurrency')}
+            ${xmlCell('', 'String', 'TotalLabel')}
+        </Row>`;
+
+        // Sheet 3: Mutasi Kas Laci
+        const logHeader = `<Row>
+            ${xmlCell('No', 'String', 'Header')}
+            ${xmlCell('Waktu', 'String', 'Header')}
+            ${xmlCell('Jenis Mutasi', 'String', 'Header')}
+            ${xmlCell('Kategori', 'String', 'Header')}
+            ${xmlCell('Keterangan', 'String', 'Header')}
+            ${xmlCell('Nominal (Rp)', 'String', 'Header')}
+            ${xmlCell('Operator', 'String', 'Header')}
+        </Row>`;
+
+        const logRows = ds.logs.map((l, i) => {
+            const jenis = l.type === 'modal_awal' ? 'MODAL AWAL' : (l.type === 'in' ? 'KAS MASUK' : 'KAS KELUAR');
+            const amt = l.type === 'out' ? -(Number(l.amount) || 0) : (Number(l.amount) || 0);
+            return `<Row>
+                ${xmlCell(i + 1, 'Number', 'Center')}
+                ${xmlCell(new Date(l.timestamp).toLocaleString('id-ID'), 'String', 'Default')}
+                ${xmlCell(jenis, 'String', 'Bold')}
+                ${xmlCell(l.category || '-', 'String', 'Default')}
+                ${xmlCell(l.notes || '-', 'String', 'Default')}
+                ${xmlCell(amt, 'Number', 'Currency')}
+                ${xmlCell(l.operator || 'Staf', 'String', 'Default')}
+            </Row>`;
+        }).join('\n');
+
+        const workbookXml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="Default" ss:Name="Normal">
+   <Alignment ss:Vertical="Center"/>
+   <Font ss:FontName="Calibri" ss:Size="10" ss:Color="#1E293B"/>
+   <Borders>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/>
+   </Borders>
+  </Style>
+  <Style ss:ID="Title">
+   <Font ss:FontName="Calibri" ss:Size="14" ss:Bold="1" ss:Color="#4F46E5"/>
+  </Style>
+  <Style ss:ID="Subtitle">
+   <Font ss:FontName="Calibri" ss:Size="10" ss:Color="#475569"/>
+  </Style>
+  <Style ss:ID="Bold">
+   <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#0F172A"/>
+   <Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders>
+  </Style>
+  <Style ss:ID="Center">
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center"/>
+   <Font ss:FontName="Calibri" ss:Size="10" ss:Color="#1E293B"/>
+   <Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders>
+  </Style>
+  <Style ss:ID="Header">
+   <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
+   <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/>
+   <Interior ss:Color="#4F46E5" ss:Pattern="Solid"/>
+  </Style>
+  <Style ss:ID="Currency">
+   <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
+   <Font ss:FontName="Calibri" ss:Size="10" ss:Color="#0F172A"/>
+   <NumberFormat ss:Format="#,##0"/>
+   <Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#E2E8F0"/></Borders>
+  </Style>
+  <Style ss:ID="TotalLabel">
+   <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#065F46"/>
+   <Interior ss:Color="#D1FAE5" ss:Pattern="Solid"/>
+  </Style>
+  <Style ss:ID="TotalCurrency">
+   <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
+   <Font ss:FontName="Calibri" ss:Size="10" ss:Bold="1" ss:Color="#065F46"/>
+   <Interior ss:Color="#D1FAE5" ss:Pattern="Solid"/>
+   <NumberFormat ss:Format="#,##0"/>
+  </Style>
+ </Styles>
+ <Worksheet ss:Name="Ringkasan Kasir">
+  <Table>
+   <Column ss:Width="260"/>
+   <Column ss:Width="140"/>
+   <Column ss:Width="260"/>
+   ${sheet1Rows}
+  </Table>
+ </Worksheet>
+ <Worksheet ss:Name="Rincian Transaksi">
+  <Table>
+   <Column ss:Width="35"/>
+   <Column ss:Width="125"/>
+   <Column ss:Width="145"/>
+   <Column ss:Width="95"/>
+   <Column ss:Width="140"/>
+   <Column ss:Width="110"/>
+   <Column ss:Width="180"/>
+   <Column ss:Width="240"/>
+   <Column ss:Width="90"/>
+   <Column ss:Width="95"/>
+   <Column ss:Width="110"/>
+   <Column ss:Width="110"/>
+   <Column ss:Width="100"/>
+   <Column ss:Width="140"/>
+   ${txHeader}
+   ${txRows}
+   ${txTotalRow}
+  </Table>
+ </Worksheet>
+ <Worksheet ss:Name="Mutasi Kas Laci">
+  <Table>
+   <Column ss:Width="35"/>
+   <Column ss:Width="130"/>
+   <Column ss:Width="95"/>
+   <Column ss:Width="190"/>
+   <Column ss:Width="240"/>
+   <Column ss:Width="115"/>
+   <Column ss:Width="140"/>
+   ${logHeader}
+   ${logRows}
+  </Table>
+ </Worksheet>
+</Workbook>`;
+
+        const filename = `Rekap_Kasir_GilarMedia_${dateStamp}.xls`;
+        triggerFileDownload(workbookXml, filename, 'application/vnd.ms-excel;charset=utf-8');
+        Security.logAuditEvent('CASHIER_RECAP_EXCEL_EXPORTED', `Ekspor Rekap Kasir Excel (${filename}) - ${ds.orders.length} transaksi`);
+        UI.showToast('Excel Berhasil Diunduh! 📊', `File ${filename} siap dibuka di Microsoft Excel (3 Sheet lengkap).`, 'success');
+    }
+
+    function exportCashierRecapCSV() {
+        const ds = getCashierRecapDataset();
+        const now = new Date();
+        const dateStamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+
+        const csvEscape = (v) => `"${String(v === undefined || v === null ? '' : v).replace(/"/g, '""')}"`;
+        const headers = ['No', 'Tanggal & Jam', 'No. Nota', 'Saluran', 'Pelanggan', 'No. WhatsApp', 'Alamat', 'Rincian Item', 'Metode Bayar', 'Status Bayar', 'Total Tagihan', 'Terbayar', 'Sisa DP', 'Status Produksi'];
+        const rows = ds.orders.map((o, i) => {
+            const itemsText = (o.items || []).map(it => `${it.name}${it.specs ? ` (${it.specs})` : ''}`).join('; ');
+            const paid = o.amountPaid !== undefined ? o.amountPaid : (o.total || 0);
+            return [
+                i + 1,
+                new Date(o.createdAt).toLocaleString('id-ID'),
+                o.id,
+                o.channel === 'online' ? 'Online Web' : 'Kasir Offline',
+                (o.customer && o.customer.name) || 'Pelanggan Walk-In',
+                (o.customer && o.customer.phone) || '-',
+                (o.customer && o.customer.address) || '-',
+                itemsText || '-',
+                (o.paymentMethod || 'tunai').toUpperCase(),
+                (o.paymentStatus || 'lunas').toUpperCase(),
+                o.total || 0,
+                paid,
+                o.remainingBalance || 0,
+                o.status || '-'
+            ].map(csvEscape).join(',');
+        });
+
+        const csvContent = [headers.map(csvEscape).join(','), ...rows].join('\r\n');
+        const filename = `Rekap_Kasir_GilarMedia_${dateStamp}.csv`;
+        triggerFileDownload(csvContent, filename, 'text/csv;charset=utf-8');
+        Security.logAuditEvent('CASHIER_RECAP_CSV_EXPORTED', `Ekspor Rekap Kasir CSV (${filename})`);
+        UI.showToast('CSV Berhasil Diunduh! 📄', `File ${filename} siap dibuka di Excel / Google Sheets.`, 'success');
+    }
+
+    function printCashierRecapReport() {
+        const ds = getCashierRecapDataset();
+        const store = getActiveStoreProfile();
+        const session = Security.getActiveSession() || {};
+        const win = window.open('', '_blank', 'width=900,height=900');
+        if (!win) {
+            UI.showToast('Pop-up Diblokir', 'Izinkan pop-up browser untuk mencetak laporan rekap kasir.', 'warning');
+            return;
+        }
+
+        const rowsHtml = ds.orders.length === 0
+            ? '<tr><td colspan="7" style="text-align:center; padding:16px; color:#64748b;">Tidak ada transaksi pada periode ini.</td></tr>'
+            : ds.orders.map((o, i) => {
+                const itemsText = (o.items || []).map(it => `${Security.sanitizeHTML(it.name)}${it.specs ? ` (${Security.sanitizeHTML(it.specs)})` : ''}`).join(', ');
+                const paid = o.amountPaid !== undefined ? o.amountPaid : (o.total || 0);
+                return `
+                    <tr>
+                        <td style="text-align:center;">${i + 1}</td>
+                        <td><strong>${Security.sanitizeHTML(o.id)}</strong><br><small style="color:#64748b;">${new Date(o.createdAt).toLocaleString('id-ID')}</small></td>
+                        <td>${Security.sanitizeHTML((o.customer && o.customer.name) || 'Walk-In')}<br><small style="color:#64748b;">${Security.sanitizeHTML((o.customer && o.customer.phone) || '-')}</small></td>
+                        <td>${itemsText}</td>
+                        <td style="text-align:center;">${Security.sanitizeHTML((o.paymentMethod || 'tunai').toUpperCase())}</td>
+                        <td style="text-align:right; font-weight:700;">${formatRupiah(o.total || 0)}</td>
+                        <td style="text-align:right; font-weight:700; color:#15803d;">${formatRupiah(paid)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+        win.document.write(`
+            <!DOCTYPE html>
+            <html lang="id">
+            <head>
+                <meta charset="UTF-8">
+                <title>Rekap Kasir — ${Security.sanitizeHTML(store.storeName)}</title>
+                <style>
+                    body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; margin: 0; padding: 24px; background: #f8fafc; }
+                    .sheet { max-width: 820px; margin: 0 auto; background: #fff; padding: 28px 32px; border: 1px solid #e2e8f0; border-radius: 10px; }
+                    .head { display: flex; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 16px; gap: 16px; }
+                    .head h2 { margin: 0 0 4px 0; font-size: 19px; }
+                    .head p { margin: 2px 0; font-size: 12px; color: #475569; }
+                    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+                    .kpi { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; background: #f8fafc; }
+                    .kpi span { font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; display: block; }
+                    .kpi strong { font-size: 15px; color: #0f172a; display: block; margin-top: 3px; }
+                    table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-bottom: 18px; }
+                    th { background: #f1f5f9; padding: 8px; text-align: left; border-bottom: 2px solid #cbd5e1; }
+                    td { padding: 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+                    .sig { display: flex; justify-content: space-between; margin-top: 36px; text-align: center; font-size: 12px; }
+                    .sig-line { margin-top: 52px; border-top: 1px solid #0f172a; padding-top: 4px; width: 190px; font-weight: 700; }
+                    @media print { body { background: #fff; padding: 0; } .sheet { border: none; padding: 0; } .no-print { display: none; } }
+                </style>
+            </head>
+            <body>
+                <div class="sheet">
+                    <div class="head">
+                        <div>
+                            <h2>${Security.sanitizeHTML(store.storeName)}</h2>
+                            <p>${Security.sanitizeHTML(store.address)}</p>
+                            <p>WA: ${Security.sanitizeHTML(store.whatsapp)}${store.phone ? ` | Telp: ${Security.sanitizeHTML(store.phone)}` : ''}</p>
+                        </div>
+                        <div style="text-align:right;">
+                            <h2 style="color:#4f46e5;">REKAP LAPORAN KASIR</h2>
+                            <p>Periode: <strong>${Security.sanitizeHTML(ds.periodLabel)}</strong></p>
+                            <p>Cakupan: ${Security.sanitizeHTML(ds.channelLabel)}</p>
+                            <p>Dicetak: ${new Date().toLocaleString('id-ID')}</p>
+                        </div>
+                    </div>
+                    <div class="grid">
+                        <div class="kpi"><span>Modal Awal</span><strong>${formatRupiah(ds.initialFloat)}</strong></div>
+                        <div class="kpi"><span>Total Omset (${ds.orders.length} Nota)</span><strong>${formatRupiah(ds.totalSales)}</strong></div>
+                        <div class="kpi"><span>Kas Masuk / Keluar</span><strong>${ds.netManual >= 0 ? '+' : ''}${formatRupiah(ds.netManual)}</strong></div>
+                        <div class="kpi" style="background:#ecfdf5; border-color:#10b981;"><span style="color:#047857;">Total Fisik Laci</span><strong style="color:#047857;">${formatRupiah(ds.totalDrawer)}</strong></div>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:30px; text-align:center;">No</th>
+                                <th>No. Nota &amp; Waktu</th>
+                                <th>Pelanggan</th>
+                                <th>Rincian Item</th>
+                                <th style="text-align:center;">Bayar</th>
+                                <th style="text-align:right;">Total</th>
+                                <th style="text-align:right;">Terbayar</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                    <div class="sig">
+                        <div><span>Disiapkan Oleh (Kasir),</span><div class="sig-line">${Security.sanitizeHTML(session.name || 'Kasir / Operator')}</div></div>
+                        <div><span>Diperiksa Oleh (Pemilik),</span><div class="sig-line">Master Admin / Owner</div></div>
+                    </div>
+                    <div class="no-print" style="text-align:right; margin-top:20px;">
+                        <button onclick="window.print()" style="padding:10px 18px; background:#4f46e5; color:#fff; border:none; border-radius:6px; font-weight:700; cursor:pointer;">Cetak / Simpan PDF</button>
+                    </div>
+                </div>
+            </body>
+            </html>
+        `);
+        win.document.close();
     }
 
     function slugify(text) {

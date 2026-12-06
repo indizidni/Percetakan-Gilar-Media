@@ -184,6 +184,10 @@
                         operasional toko</span>
                 </div>
                 <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-primary" id="btn-open-cashier-recap"
+                        style="font-size:0.8rem; font-weight:800; background:linear-gradient(135deg,#10b981,#059669); border-color:#059669;">
+                        <i class="fas fa-file-excel"></i> Rekap Kasir &amp; Excel
+                    </button>
                     <button type="button" class="btn btn-sm btn-outline" id="btn-open-cash-history"
                         style="font-size:0.8rem; font-weight:700;">
                         <i class="fas fa-book"></i> Riwayat Mutasi Kas
@@ -589,6 +593,145 @@
                         </thead>
                         <tbody id="cash-history-tbody"></tbody>
                     </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Rekap Kasir & Ekspor Excel / CSV / PDF -->
+    <div class="modal-overlay" id="modal-cashier-recap">
+        <div class="modal"
+            style="max-width: 920px; width: 95%; height: 90vh; display: flex; flex-direction: column; overflow: hidden; padding: 0; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-xl);">
+            <div class="modal-header"
+                style="flex-shrink: 0; padding: 1.15rem 1.5rem; border-bottom: 1px solid var(--border-color); margin: 0;">
+                <h3 style="display:flex; align-items:center; gap:0.5rem; margin:0; font-size:1.1rem; font-weight:800;">
+                    <i class="fas fa-file-excel" style="color:#10b981;"></i> Rekap Laporan Kasir &amp; Ekspor Excel
+                </h3>
+                <button type="button" class="modal-close" data-modal-close><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="modal-body" style="flex: 1 1 auto; overflow-y: auto; padding: 1.35rem 1.5rem;">
+                <!-- Filter Controls -->
+                <div
+                    style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:0.85rem 1rem; margin-bottom:1.15rem;">
+                    <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+                        <div style="display:flex; align-items:center; gap:0.45rem;">
+                            <label for="recap-period-filter"
+                                style="font-size:0.8rem; font-weight:700; color:var(--text-secondary);">Periode:</label>
+                            <select id="recap-period-filter"
+                                style="padding:0.42rem 0.75rem; border-radius:var(--radius-sm); border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-primary); font-weight:700; font-size:0.82rem;">
+                                <option value="all" selected>Semua Waktu</option>
+                                <option value="today">Hari Ini</option>
+                                <option value="week">7 Hari Terakhir</option>
+                                <option value="month">Bulan Ini</option>
+                            </select>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:0.45rem;">
+                            <label for="recap-channel-filter"
+                                style="font-size:0.8rem; font-weight:700; color:var(--text-secondary);">Cakupan:</label>
+                            <select id="recap-channel-filter"
+                                style="padding:0.42rem 0.75rem; border-radius:var(--radius-sm); border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-primary); font-weight:700; font-size:0.82rem;">
+                                <option value="offline" selected>Khusus Kasir Toko (Offline)</option>
+                                <option value="all">Semua (Offline + Online Web)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <span id="recap-meta-count"
+                        style="font-size:0.78rem; color:var(--text-tertiary); font-weight:700;">0 Transaksi</span>
+                </div>
+
+                <!-- Summary KPI Cards -->
+                <div
+                    style="display:grid; grid-template-columns:repeat(auto-fit, minmax(185px, 1fr)); gap:0.85rem; margin-bottom:1.25rem;">
+                    <div
+                        style="background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:0.9rem 1rem;">
+                        <span
+                            style="font-size:0.72rem; font-weight:700; color:var(--text-tertiary); text-transform:uppercase;">Modal
+                            Awal Pemilik</span>
+                        <div id="recap-kpi-float"
+                            style="font-size:1.2rem; font-weight:900; color:#818cf8; font-family:var(--font-mono); margin-top:4px;">
+                            Rp 0</div>
+                        <small style="font-size:0.7rem; color:var(--text-secondary);">Uang kembalian awal</small>
+                    </div>
+                    <div
+                        style="background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:0.9rem 1rem;">
+                        <span
+                            style="font-size:0.72rem; font-weight:700; color:var(--text-tertiary); text-transform:uppercase;">Total
+                            Omset Transaksi</span>
+                        <div id="recap-kpi-sales"
+                            style="font-size:1.2rem; font-weight:900; color:#f59e0b; font-family:var(--font-mono); margin-top:4px;">
+                            Rp 0</div>
+                        <small id="recap-kpi-sales-sub" style="font-size:0.7rem; color:var(--text-secondary);">Tunai: Rp
+                            0 | Non-Tunai: Rp 0</small>
+                    </div>
+                    <div
+                        style="background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:0.9rem 1rem;">
+                        <span
+                            style="font-size:0.72rem; font-weight:700; color:var(--text-tertiary); text-transform:uppercase;">Kas
+                            Masuk / Pengeluaran</span>
+                        <div id="recap-kpi-manual"
+                            style="font-size:1.2rem; font-weight:900; color:#38bdf8; font-family:var(--font-mono); margin-top:4px;">
+                            Rp 0</div>
+                        <small id="recap-kpi-manual-sub" style="font-size:0.7rem; color:var(--text-secondary);">+Rp 0 /
+                            -Rp 0</small>
+                    </div>
+                    <div
+                        style="background:rgba(16,185,129,0.1); border:1.5px solid rgba(16,185,129,0.45); border-radius:var(--radius-lg); padding:0.9rem 1rem;">
+                        <span
+                            style="font-size:0.72rem; font-weight:800; color:#34d399; text-transform:uppercase;">Total
+                            Uang Fisik Laci</span>
+                        <div id="recap-kpi-drawer"
+                            style="font-size:1.25rem; font-weight:900; color:#10b981; font-family:var(--font-mono); margin-top:4px;">
+                            Rp 0</div>
+                        <small style="font-size:0.7rem; color:#34d399; font-weight:700;"><i
+                                class="fas fa-check-double"></i> Wajib cocok saat tutup kasir</small>
+                    </div>
+                </div>
+
+                <!-- Rincian Transaksi Table Preview -->
+                <h4
+                    style="font-size:0.88rem; font-weight:800; margin-bottom:0.55rem; display:flex; align-items:center; gap:0.45rem;">
+                    <i class="fas fa-table" style="color:#f59e0b;"></i> Pratinjau Rincian Transaksi Kasir
+                </h4>
+                <div
+                    style="overflow-x:auto; border:1px solid var(--border-color); border-radius:var(--radius-md); background:var(--bg-secondary);">
+                    <table class="pos-register-table" style="margin:0; font-size:0.78rem;">
+                        <thead>
+                            <tr>
+                                <th>Waktu &amp; No. Nota</th>
+                                <th>Pelanggan</th>
+                                <th>Rincian Item</th>
+                                <th>Metode</th>
+                                <th style="text-align:right;">Total</th>
+                                <th style="text-align:right;">Terbayar</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recap-orders-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Export & Print Footer -->
+            <div
+                style="flex-shrink: 0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; padding:1rem 1.5rem; border-top:1px solid var(--border-color); background:var(--bg-card);">
+                <small style="color:var(--text-secondary); font-size:0.78rem;">
+                    <i class="fas fa-info-circle" style="color:#10b981;"></i> File Excel berisi <strong>3 Sheet
+                        lengkap</strong> (Ringkasan Kasir, Rincian Transaksi, &amp; Mutasi Kas).
+                </small>
+                <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-outline btn-sm" id="btn-export-cashier-csv"
+                        style="font-weight:700; display:inline-flex; align-items:center; gap:0.4rem;">
+                        <i class="fas fa-file-csv" style="color:#38bdf8;"></i> Export CSV
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm" id="btn-print-cashier-recap"
+                        style="font-weight:700; display:inline-flex; align-items:center; gap:0.4rem;">
+                        <i class="fas fa-print" style="color:#f59e0b;"></i> Cetak / PDF
+                    </button>
+                    <button type="button" class="btn btn-success btn-sm" id="btn-export-cashier-excel"
+                        style="font-weight:800; padding:0.5rem 1.1rem; display:inline-flex; align-items:center; gap:0.45rem;">
+                        <i class="fas fa-file-excel"></i> Download Excel (.xls)
+                    </button>
                 </div>
             </div>
         </div>
