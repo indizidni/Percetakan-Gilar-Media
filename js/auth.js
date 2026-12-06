@@ -218,15 +218,6 @@ const Auth = (() => {
                     isValid = false;
                 }
 
-                if (!address || address.length < 5) {
-                    const errEl = document.getElementById('reg-address-error');
-                    const msg = 'Alamat pengiriman / domisili wajib diisi lengkap.';
-                    if (errEl) errEl.textContent = msg;
-                    if (regAddrInput) regAddrInput.classList.add('error');
-                    if (!firstErrorMsg) firstErrorMsg = msg;
-                    isValid = false;
-                }
-
                 if (!isValid) {
                     UI.showToast('Data Belum Valid', firstErrorMsg, 'warning');
                     return;

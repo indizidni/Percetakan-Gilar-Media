@@ -285,8 +285,12 @@ const requestHandler = async (req, res) => {
 
                 if ((body.channel || 'online') === 'online') {
                     const custPhone = body.customer && body.customer.phone ? body.customer.phone : '';
+                    const custAddress = body.customer && body.customer.address ? String(body.customer.address).trim() : '';
                     if (!isValidIndonesianPhone(custPhone)) {
                         return sendJSON(res, 400, { success: false, message: 'Nomor WhatsApp pemesan tidak valid! Wajib diawali 08 dan terdiri dari 10–14 angka.' });
+                    }
+                    if (custAddress.length < 5) {
+                        return sendJSON(res, 400, { success: false, message: 'Alamat lengkap / catatan pengambilan wajib diisi saat checkout!' });
                     }
                 }
 
