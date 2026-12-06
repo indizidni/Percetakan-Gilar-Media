@@ -690,6 +690,28 @@ const CashierModule = (() => {
                 ? new Date(o.pickedUpAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
                 : '';
 
+            // Format nomor WhatsApp pelanggan untuk notifikasi otomatis
+            const rawCustPhone = (o.customer && o.customer.phone) ? String(o.customer.phone) : '';
+            let cleanCustWa = rawCustPhone.replace(/[^0-9]/g, '');
+            if (cleanCustWa.startsWith('0')) cleanCustWa = '62' + cleanCustWa.slice(1);
+            const hasValidCustWa = cleanCustWa.length >= 10;
+            const storeInfo = getActiveStoreProfile();
+            const itemsSummaryWa = (o.items || []).map(it => `- ${it.name}${it.specs ? ` (${it.specs})` : ''}`).join('\n');
+            const payNoteWa = remainingBalance > 0
+                ? `Sisa pelunasan DP: *${formatRupiah(remainingBalance)}* (dibayar saat pengambilan)`
+                : `Status Pembayaran: *LUNAS (100%)*`;
+            const waNotifyUrl = hasValidCustWa
+                ? `https://wa.me/${cleanCustWa}?text=${encodeURIComponent(
+                    `Halo Kak *${(o.customer && o.customer.name) || 'Pelanggan'}* 👋\n` +
+                    `Kabar baik! Pesanan cetak Anda di *${storeInfo.storeName}* sudah *SIAP DIAMBIL* 🎉\n\n` +
+                    `• No. Nota : *${o.id}*\n` +
+                    `• Rincian :\n${itemsSummaryWa}\n` +
+                    `• ${payNoteWa}\n` +
+                    `• Alamat Toko : ${storeInfo.address}\n\n` +
+                    `Silakan datang ke workshop kami dengan menunjukkan No. Nota di atas. Terima kasih! 🙏`
+                )}`
+                : '';
+
             return `
             <div class="queue-card ${o.channel === 'online' ? 'channel-online' : 'channel-offline'} ${isPickedUp ? 'is-picked-up' : ''}">
                 <div class="queue-header">
@@ -705,7 +727,7 @@ const CashierModule = (() => {
                 </div>
 
                 <div class="queue-body">
-                    <p><strong>Pelanggan:</strong> ${Security.sanitizeHTML(o.customer.name)} (${Security.sanitizeHTML(o.customer.phone || '-')})</p>
+                    <p><strong>Pelanggan:</strong> ${Security.sanitizeHTML(o.customer.name)} (${hasValidCustWa ? `<a href="https://wa.me/${cleanCustWa}?text=${encodeURIComponent(`Halo Kak ${(o.customer && o.customer.name) || ''}, kami dari ${storeInfo.storeName} terkait pesanan ${o.id}.`)}" target="_blank" rel="noopener noreferrer" style="color:#25D366; font-weight:700; text-decoration:none;"><i class="fab fa-whatsapp"></i> ${Security.sanitizeHTML(o.customer.phone)}</a>` : Security.sanitizeHTML(o.customer.phone || '-')})</p>
                     ${o.customer && o.customer.address ? `<p style="font-size:0.8rem; color:var(--text-tertiary);"><i class="fas fa-map-marker-alt" style="color:var(--accent-start); margin-right:4px;"></i> ${Security.sanitizeHTML(o.customer.address)}</p>` : ''}
                     <div class="queue-items-box">
                         <strong>Rincian Cetak:</strong>
@@ -738,6 +760,11 @@ const CashierModule = (() => {
                                 <i class="fas fa-check-double"></i> Sudah Diambil${pickedUpTimeText ? ` • ${pickedUpTimeText}` : ''}
                             </span>
                         ` : isReadyForPickup ? `
+                            ${hasValidCustWa ? `
+                                <a href="${waNotifyUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-sm" title="Buka WhatsApp dengan pesan siap kirim bahwa pesanan sudah selesai" style="background:linear-gradient(135deg,#25D366,#128C7E); color:#ffffff; border:none; font-weight:800;">
+                                    <i class="fab fa-whatsapp"></i> Kabari WA
+                                </a>
+                            ` : ''}
                             <button type="button" class="btn btn-success btn-sm btn-mark-picked-up" data-id="${o.id}" data-rem="${remainingBalance}" title="1-Klik konfirmasi pesanan sudah diserahkan ke pelanggan">
                                 <i class="fas fa-handshake"></i> Tandai Sudah Diambil
                             </button>

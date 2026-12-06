@@ -741,6 +741,12 @@ const CustomerModule = (() => {
                 const custName = found.customer && found.customer.name ? found.customer.name : 'Pelanggan';
                 const custPhone = found.customer && found.customer.phone ? found.customer.phone : '-';
                 const custAddress = found.customer && found.customer.address ? found.customer.address : '-';
+                let storeWaClean = String(storeProfile.whatsapp || '081234567890').replace(/[^0-9]/g, '');
+                if (storeWaClean.startsWith('0')) storeWaClean = '62' + storeWaClean.slice(1);
+                const trackerWaMsg = encodeURIComponent(
+                    `Halo *${storeProfile.storeName || 'Percetakan Gilar Media'}*, saya *${custName}* ingin menanyakan / konfirmasi pesanan dengan No. Order *${found.id}* (Status saat ini: ${found.status}). Terima kasih!`
+                );
+                const trackerWaUrl = `https://wa.me/${storeWaClean}?text=${trackerWaMsg}`;
 
                 trackerResult.innerHTML = `
                     <div class="tracker-card">
@@ -755,9 +761,14 @@ const CustomerModule = (() => {
                                     <i class="fab fa-whatsapp" style="color:#10b981;"></i> WA: ${Security.sanitizeHTML(storeProfile.whatsapp)}${storeProfile.phone ? ` &nbsp;|&nbsp; <i class="fas fa-phone-alt"></i> ${Security.sanitizeHTML(storeProfile.phone)}` : ''}
                                 </div>
                             </div>
-                            <button type="button" class="btn btn-outline btn-sm" id="btn-tracker-print-nota" style="font-weight:700; font-size:0.8rem;">
-                                <i class="fas fa-print"></i> Cetak / Simpan Nota
-                            </button>
+                            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                                <a href="${trackerWaUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="background:linear-gradient(135deg,#25D366,#128C7E); color:#ffffff; font-weight:700; font-size:0.8rem; border:none; display:inline-flex; align-items:center; gap:0.4rem;">
+                                    <i class="fab fa-whatsapp"></i> Chat WA Toko
+                                </a>
+                                <button type="button" class="btn btn-outline btn-sm" id="btn-tracker-print-nota" style="font-weight:700; font-size:0.8rem;">
+                                    <i class="fas fa-print"></i> Cetak / Simpan Nota
+                                </button>
+                            </div>
                         </div>
 
                         <div class="tracker-card-header">

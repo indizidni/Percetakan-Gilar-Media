@@ -35,6 +35,14 @@ const UI = (() => {
         setText('footer-hours-weekend', profile.hoursWeekend);
         setText('footer-online-status', profile.onlineStatus);
 
+        const waLink = document.getElementById('footer-whatsapp-link');
+        if (waLink && profile.whatsapp) {
+            let cleanWa = String(profile.whatsapp).replace(/[^0-9]/g, '');
+            if (cleanWa.startsWith('0')) cleanWa = '62' + cleanWa.slice(1);
+            const greet = encodeURIComponent(`Halo ${profile.storeName || 'Percetakan Gilar Media'}, saya ingin konsultasi / memesan cetak digital.`);
+            waLink.href = `https://wa.me/${cleanWa}?text=${greet}`;
+        }
+
         const phoneRow = document.getElementById('footer-phone-row');
         if (profile.phone && profile.phone.trim()) {
             setText('footer-store-phone', profile.phone);

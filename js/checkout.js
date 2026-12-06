@@ -401,6 +401,42 @@ const Checkout = (() => {
             activeCompletedOrder = orderRecord;
             currentProofDataUrl = null;
 
+            // Siapkan tautan Konfirmasi WhatsApp Toko (otomatis terketik)
+            const waConfirmBtn = document.getElementById('btn-wa-confirm-order');
+            if (waConfirmBtn) {
+                const profile = Security.safeGetStorage('dm_store_profile') || {
+                    storeName: 'PERCETAKAN GILAR MEDIA',
+                    whatsapp: '0812-3456-7890'
+                };
+                let storeWa = String(profile.whatsapp || '081234567890').replace(/[^0-9]/g, '');
+                if (storeWa.startsWith('0')) storeWa = '62' + storeWa.slice(1);
+                const itemLines = (orderRecord.items || [])
+                    .map(it => `- ${it.name}${it.specs ? ` (${it.specs})` : ''} : ${formatRupiah(it.price || 0)}`)
+                    .join('\n');
+                const paySchemeText = isDP
+                    ? `DP 50% (${formatRupiah(amountPaid)}, sisa ${formatRupiah(remainingBalance)})`
+                    : `Lunas 100% (${formatRupiah(total)})`;
+                const waText = [
+                    `Halo *${profile.storeName || 'PERCETAKAN GILAR MEDIA'}* 👋`,
+                    `Saya baru saja membuat pesanan cetak online:`,
+                    ``,
+                    `• No. Order : *${orderId}*`,
+                    `• Nama : ${orderRecord.customer.name}`,
+                    `• No. WA : ${orderRecord.customer.phone}`,
+                    `• Alamat : ${orderRecord.customer.address}`,
+                    `• Pengambilan : ${orderRecord.deliveryMethod}`,
+                    `• Metode Bayar : ${getPaymentLabel(payment)} — ${paySchemeText}`,
+                    ``,
+                    `*Rincian Pesanan:*`,
+                    itemLines,
+                    ``,
+                    `*Total Tagihan: ${formatRupiah(total)}*`,
+                    ``,
+                    `Mohon dibantu verifikasi dan proses cetaknya ya, terima kasih! 🙏`
+                ].join('\n');
+                waConfirmBtn.href = `https://wa.me/${storeWa}?text=${encodeURIComponent(waText)}`;
+            }
+
             const proofBox = document.getElementById('payment-proof-upload-box');
             if (proofBox) {
                 if (payment === 'cod') {

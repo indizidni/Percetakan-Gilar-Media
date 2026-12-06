@@ -943,7 +943,7 @@ const AdminModule = (() => {
                         </div>
                         ${phone ? `
                             <div style="margin-top:2px;">
-                                <a href="https://wa.me/${phoneClean}" target="_blank" style="color:var(--success); font-size:0.78rem; font-weight:600; text-decoration:none; display:inline-flex; align-items:center; gap:0.3rem;">
+                                <a href="https://wa.me/${phoneClean}?text=${encodeURIComponent(`Halo Kak ${custName}, kami dari ${getActiveStoreProfile().storeName} menghubungi terkait pesanan cetak Anda (${o.id}) dengan status: ${o.status || 'Diproses'}.`)}" target="_blank" rel="noopener noreferrer" style="color:var(--success); font-size:0.78rem; font-weight:600; text-decoration:none; display:inline-flex; align-items:center; gap:0.3rem;">
                                     <i class="fab fa-whatsapp"></i> ${Security.sanitizeHTML(phone)}
                                 </a>
                             </div>
