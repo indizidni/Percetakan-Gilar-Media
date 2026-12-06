@@ -247,31 +247,50 @@
 }
 
 /* ─── High-Density Power Tables ─── */
-.admin-data-table {
-    width: 100%;
-    border-collapse: collapse;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
+#admin-app > .container {
+    max-width: 1380px;
+}
+
+.admin-table-wrap {
+    overflow-x: auto;
     border-radius: var(--radius-xl);
-    overflow: hidden;
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
     margin-top: 1rem;
     box-shadow: var(--shadow-sm);
 }
 
+.admin-data-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-card);
+    margin: 0;
+}
+
 .admin-data-table th, .admin-data-table td {
-    padding: 0.95rem 1.25rem;
+    padding: 0.8rem 0.72rem;
     border-bottom: 1px solid var(--border-color);
     text-align: left;
-    font-size: 0.9rem;
+    font-size: 0.84rem;
+    vertical-align: middle;
+}
+
+.admin-data-table .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    white-space: nowrap;
 }
 
 .admin-data-table th {
     background: var(--bg-secondary);
     color: var(--text-tertiary);
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
 }
 
 .admin-data-table tbody tr {
