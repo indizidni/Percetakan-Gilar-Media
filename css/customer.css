@@ -709,3 +709,139 @@
     color: var(--accent-start);
     font-weight: 800;
 }
+
+/* ============================================
+   LIGHT MODE OVERRIDES — Customer Storefront
+   ============================================ */
+[data-theme="light"] .customer-hero {
+    background:
+        radial-gradient(circle at 85% 15%, rgba(124, 58, 237, 0.10) 0%, transparent 45%),
+        radial-gradient(circle at 15% 85%, rgba(245, 158, 11, 0.10) 0%, transparent 45%),
+        linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+}
+
+[data-theme="light"] .customer-hero h1 {
+    color: #0f172a;
+}
+
+[data-theme="light"] .hero-feat-item {
+    color: #1e293b;
+    background: #ffffff;
+    border-color: #e2e8f0;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="light"] .hero-cta-group .btn-outline {
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    color: #0f172a !important;
+}
+
+[data-theme="light"] .hero-cta-group .btn-outline:hover {
+    background: rgba(124, 58, 237, 0.08);
+    border-color: var(--accent-start);
+    color: var(--accent-start) !important;
+}
+
+[data-theme="light"] .bento-card,
+[data-theme="light"] .bento-card-calc,
+[data-theme="light"] .bento-mini-card {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .bento-header strong {
+    color: #0f172a;
+}
+
+[data-theme="light"] .bento-calc-result {
+    background: #f8fafc;
+    border-color: #e2e8f0;
+}
+
+[data-theme="light"] .trust-bar-section {
+    background: #ffffff;
+}
+
+[data-theme="light"] .trust-bar-text strong {
+    color: #0f172a;
+}
+
+[data-theme="light"] .catalog-control-bar {
+    background: #ffffff;
+    border-color: #e2e8f0;
+}
+
+[data-theme="light"] .catalog-search-wrap input {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+[data-theme="light"] .catalog-search-wrap input:focus {
+    background: #ffffff;
+    border-color: var(--accent-start);
+}
+
+[data-theme="light"] .category-chip {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    color: #334155;
+}
+
+[data-theme="light"] .category-chip:hover {
+    color: #0f172a;
+    border-color: var(--accent-start);
+}
+
+[data-theme="light"] .cat-count-badge {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+[data-theme="light"] .printing-card {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .printing-card:hover {
+    box-shadow: 0 16px 32px -8px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(124, 58, 237, 0.25);
+}
+
+[data-theme="light"] .printing-card-img {
+    background: #f1f5f9;
+}
+
+[data-theme="light"] .printing-title {
+    color: #0f172a;
+}
+
+[data-theme="light"] .tracker-section {
+    background: #ffffff;
+    border-color: #e2e8f0;
+}
+
+[data-theme="light"] .tracker-card {
+    background: #f8fafc;
+    border-color: #e2e8f0;
+}
+
+[data-theme="light"] .tracker-card-header {
+    border-bottom-color: #e2e8f0;
+}
+
+[data-theme="light"] .tracker-stepper::before {
+    background: #cbd5e1;
+}
+
+[data-theme="light"] .tracker-icon {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #64748b;
+}
+
+[data-theme="light"] .tracker-step.done span {
+    color: #0f172a;
+}

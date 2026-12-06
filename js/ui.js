@@ -77,31 +77,37 @@ const UI = (() => {
         }
     }
 
-    // ─── Theme Toggle ───
+    // ─── Theme Toggle (Dark / Light Mode) ───
+    function applyTheme(theme) {
+        const activeTheme = theme === 'light' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', activeTheme);
+        if (document.body) {
+            document.body.classList.toggle('light-mode', activeTheme === 'light');
+        }
+        const toggle = document.getElementById('theme-toggle');
+        if (toggle) {
+            const icon = toggle.querySelector('i');
+            if (icon) {
+                icon.className = activeTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+            }
+            toggle.setAttribute('title', activeTheme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap');
+            toggle.setAttribute('aria-label', activeTheme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap');
+        }
+    }
+
     function setupThemeToggle() {
+        const saved = Security.safeGetStorage('dm_theme');
+        const initialTheme = saved === 'light' ? 'light' : 'dark';
+        applyTheme(initialTheme);
+
         const toggle = document.getElementById('theme-toggle');
         if (!toggle) return;
 
-        const saved = Security.safeGetStorage('dm_theme');
-        if (saved === 'dark') {
-            document.documentElement.setAttribute('data-theme', 'dark');
-            const icon = toggle.querySelector('i');
-            if (icon) icon.className = 'fas fa-sun';
-        }
-
         toggle.addEventListener('click', () => {
-            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-            const icon = toggle.querySelector('i');
-
-            if (isDark) {
-                document.documentElement.removeAttribute('data-theme');
-                if (icon) icon.className = 'fas fa-moon';
-                Security.safeSetStorage('dm_theme', 'light');
-            } else {
-                document.documentElement.setAttribute('data-theme', 'dark');
-                if (icon) icon.className = 'fas fa-sun';
-                Security.safeSetStorage('dm_theme', 'dark');
-            }
+            const current = document.documentElement.getAttribute('data-theme');
+            const nextTheme = current === 'light' ? 'dark' : 'light';
+            applyTheme(nextTheme);
+            Security.safeSetStorage('dm_theme', nextTheme);
         });
     }
 
