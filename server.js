@@ -869,6 +869,69 @@ const requestHandler = async (req, res) => {
                 return sendJSON(res, 200, { success: true, users });
             }
 
+            // ── 8b. POST /api/users/delete (Delete Account by Master Admin) ──
+            if (pathname === '/api/users/delete' && req.method === 'POST') {
+                const body = await parseBody(req);
+                const { userId } = body;
+
+                if (!userId) {
+                    return sendJSON(res, 400, { success: false, message: 'ID pengguna wajib disertakan!' });
+                }
+
+                let users = readJSON(USERS_FILE);
+                const target = users.find(u => u.id === userId);
+
+                if (!target) {
+                    return sendJSON(res, 404, { success: false, message: 'Akun pengguna tidak ditemukan!' });
+                }
+
+                if (target.role === 'admin') {
+                    return sendJSON(res, 403, { success: false, message: 'Akun Master Admin tidak dapat dihapus demi keamanan sistem.' });
+                }
+
+                users = users.filter(u => u.id !== userId);
+                writeJSON(USERS_FILE, users);
+
+                return sendJSON(res, 200, {
+                    success: true,
+                    message: `Akun '${target.name || target.username}' berhasil dihapus permanen!`
+                });
+            }
+
+            // ── 8c. POST /api/users/delete-self (Customer Self-Service Account Deletion with Password Verification) ──
+            if (pathname === '/api/users/delete-self' && req.method === 'POST') {
+                const body = await parseBody(req);
+                const { userId, password } = body;
+
+                if (!userId || !password) {
+                    return sendJSON(res, 400, { success: false, message: 'ID akun dan kata sandi wajib diisi untuk konfirmasi hapus akun!' });
+                }
+
+                let users = readJSON(USERS_FILE);
+                const target = users.find(u => u.id === userId);
+
+                if (!target) {
+                    return sendJSON(res, 404, { success: false, message: 'Akun tidak ditemukan di database.' });
+                }
+
+                if (target.role !== 'customer') {
+                    return sendJSON(res, 403, { success: false, message: 'Hanya akun pelanggan yang dapat dihapus melalui portal pelanggan.' });
+                }
+
+                const hash = hashPassword(password);
+                if (target.passwordHash !== hash && target.passwordHash !== String(password)) {
+                    return sendJSON(res, 401, { success: false, message: 'Kata sandi salah! Penghapusan akun dibatalkan.' });
+                }
+
+                users = users.filter(u => u.id !== userId);
+                writeJSON(USERS_FILE, users);
+
+                return sendJSON(res, 200, {
+                    success: true,
+                    message: 'Akun pelanggan Anda telah dihapus secara permanen.'
+                });
+            }
+
             // ── 9. GET /api/products (Store Products & Prices) ──
             if (pathname === '/api/products' && req.method === 'GET') {
                 const products = readJSON(PRODUCTS_FILE);

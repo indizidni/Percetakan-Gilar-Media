@@ -2655,13 +2655,23 @@ const AdminModule = (() => {
                     </td>
                     <td>
                         ${u.role !== 'admin' ? `
-                            <button type="button" class="btn btn-sm btn-outline btn-gen-reset-code"
-                                data-user-id="${Security.sanitizeHTML(u.id)}"
-                                data-user-name="${Security.sanitizeHTML(u.name || u.username)}"
-                                data-user-phone="${Security.sanitizeHTML(u.phone || '')}"
-                                style="font-size:0.76rem; font-weight:700; border-color:#f59e0b; color:#fbbf24;">
-                                <i class="fas fa-key"></i> Buat Kode Reset
-                            </button>
+                            <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+                                <button type="button" class="btn btn-sm btn-outline btn-gen-reset-code"
+                                    data-user-id="${Security.sanitizeHTML(u.id)}"
+                                    data-user-name="${Security.sanitizeHTML(u.name || u.username)}"
+                                    data-user-phone="${Security.sanitizeHTML(u.phone || '')}"
+                                    style="font-size:0.75rem; font-weight:700; border-color:#f59e0b; color:#fbbf24; padding:0.35rem 0.65rem;">
+                                    <i class="fas fa-key"></i> Kode Reset
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline btn-delete-user"
+                                    data-user-id="${Security.sanitizeHTML(u.id)}"
+                                    data-user-name="${Security.sanitizeHTML(u.name || u.username)}"
+                                    data-user-phone="${Security.sanitizeHTML(u.phone || '')}"
+                                    title="Hapus Akun Permanen"
+                                    style="font-size:0.75rem; font-weight:700; border-color:#ef4444; color:#f87171; padding:0.35rem 0.65rem;">
+                                    <i class="fas fa-trash-alt"></i> Hapus
+                                </button>
+                            </div>
                         ` : `<small style="color:var(--text-tertiary); font-size:0.75rem;">Akun Master</small>`}
                     </td>
                 </tr>
@@ -2742,7 +2752,48 @@ const AdminModule = (() => {
                         UI.showToast('Kesalahan Jaringan', 'Gagal menghubungi server database', 'error');
                     } finally {
                         btn.disabled = false;
-                        btn.innerHTML = '<i class="fas fa-key"></i> Buat Kode Reset';
+                        btn.innerHTML = '<i class="fas fa-key"></i> Kode Reset';
+                    }
+                });
+            });
+
+            tbody.querySelectorAll('.btn-delete-user').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const userId = btn.getAttribute('data-user-id');
+                    const userName = btn.getAttribute('data-user-name');
+                    const userPhone = btn.getAttribute('data-user-phone');
+
+                    const ok = confirm(
+                        `Hapus akun "${userName}"${userPhone ? ` (${userPhone})` : ''} secara permanen?\n\n` +
+                        `Akun ini tidak akan bisa login lagi setelah dihapus (riwayat nota transaksi tetap aman di database).`
+                    );
+                    if (!ok) return;
+
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+                    try {
+                        const dRes = await fetch('/api/users/delete', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ userId })
+                        });
+                        const dData = await dRes.json();
+
+                        if (dData.success) {
+                            Security.logAuditEvent('USER_ACCOUNT_DELETED', `Menghapus akun pengguna ${userName} (${userPhone || userId})`);
+                            renderSecurityAuditLogs();
+                            UI.showToast('Akun Dihapus 🗑️', dData.message, 'success');
+                            await renderRBACUsers();
+                        } else {
+                            UI.showToast('Gagal Menghapus', dData.message || 'Terjadi kesalahan sistem', 'error');
+                            btn.disabled = false;
+                            btn.innerHTML = '<i class="fas fa-trash-alt"></i> Hapus';
+                        }
+                    } catch (err) {
+                        UI.showToast('Kesalahan Jaringan', 'Gagal menghubungi server database', 'error');
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fas fa-trash-alt"></i> Hapus';
                     }
                 });
             });

@@ -91,11 +91,51 @@ const Auth = (() => {
                         <strong style="font-size:0.85rem; display:block;">${Security.sanitizeHTML(session.name)}</strong>
                         <small style="font-size:0.72rem; color:var(--text-tertiary);">${Security.sanitizeHTML(session.phone || 'Pelanggan')}</small>
                     </div>
-                    <button type="button" id="btn-do-logout" title="Keluar Akun" style="color:var(--danger); margin-left:0.35rem; font-size:0.88rem; cursor:pointer; padding:2px;">
+                    <button type="button" id="btn-delete-my-account" title="Hapus Akun Saya" style="color:var(--text-tertiary); margin-left:0.25rem; font-size:0.82rem; cursor:pointer; padding:2px;">
+                        <i class="fas fa-user-times"></i>
+                    </button>
+                    <button type="button" id="btn-do-logout" title="Keluar Akun" style="color:var(--danger); margin-left:0.15rem; font-size:0.88rem; cursor:pointer; padding:2px;">
                         <i class="fas fa-sign-out-alt"></i>
                     </button>
                 </div>
             `;
+
+            const deleteAccBtn = document.getElementById('btn-delete-my-account');
+            if (deleteAccBtn) {
+                deleteAccBtn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    if (session.id === 'USR-CUST-DEMO' || session.userId === 'USR-CUST-DEMO') {
+                        UI.showToast('Akun Demo', 'Akun pelanggan demo bawaan tidak perlu dihapus — cukup klik tombol Keluar.', 'info');
+                        return;
+                    }
+                    const sure = confirm(
+                        `Apakah Anda yakin ingin menghapus akun "${session.name}" secara permanen?\n\n` +
+                        `Setelah dihapus, akun ini tidak bisa digunakan login lagi.`
+                    );
+                    if (!sure) return;
+
+                    const pass = prompt('Masukkan kata sandi akun Anda untuk konfirmasi penghapusan:');
+                    if (!pass) return;
+
+                    try {
+                        const res = await fetch('/api/users/delete-self', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ userId: session.id || session.userId, password: pass })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            Security.clearSession();
+                            updateNavbarUserBadge();
+                            UI.showToast('Akun Dihapus 🗑️', data.message, 'success');
+                        } else {
+                            UI.showToast('Gagal Hapus Akun', data.message || 'Kata sandi tidak sesuai', 'error');
+                        }
+                    } catch (err) {
+                        UI.showToast('Kesalahan Jaringan', 'Gagal menghubungi server database', 'error');
+                    }
+                });
+            }
 
             const logoutBtn = document.getElementById('btn-do-logout');
             if (logoutBtn) {
