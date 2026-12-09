@@ -220,66 +220,103 @@ const CustomerModule = (() => {
             ? product.finishingOptions
             : [{ id: 'standar', label: 'Standar Hasil Cetak' }];
 
+        const minQty = priceInfo.minOrder || 1;
+        const unitLabel = priceInfo.unit || 'pcs';
+
         container.innerHTML = `
             <div class="calc-modal-grid">
                 <div class="calc-preview-col">
-                    <img src="${img}" alt="${product.name}" class="calc-main-img">
-                    <h3 style="margin-top: 1rem; font-size:1.3rem; font-weight:800;">${Security.sanitizeHTML(product.name)}</h3>
-                    <p style="color: var(--text-secondary); font-size: 0.88rem; margin-top: 0.25rem;">
-                        ${Security.sanitizeHTML(product.description || '')}
-                    </p>
-                    <div class="calc-spec-pill">
-                        <i class="fas fa-stopwatch" style="color:var(--accent-start)"></i> Waktu Cetak: <strong>${product.productionTime || '1 - 2 Jam'}</strong>
+                    <div class="calc-img-wrap">
+                        <img src="${img}" alt="${Security.sanitizeHTML(product.name)}" class="calc-main-img">
+                        <span class="calc-price-tag">${formatRupiah(priceInfo.pricePerUnit)} / ${Security.sanitizeHTML(unitLabel)}</span>
                     </div>
-                    <div style="margin-top:0.75rem; padding:0.75rem; background:rgba(6,182,212,0.1); border-radius:var(--radius-md); font-size:0.82rem; color:var(--text-primary);">
-                        <i class="fas fa-user-check" style="color:var(--success)"></i> Pemesan: <strong>${Security.sanitizeHTML(session.name || 'Pelanggan')}</strong> (${session.phone || ''})
+                    <div class="calc-preview-body">
+                        <h3 class="calc-product-title">${Security.sanitizeHTML(product.name)}</h3>
+                        <p class="calc-product-desc">${Security.sanitizeHTML(product.description || '')}</p>
+                        <div class="calc-meta-list">
+                            <div class="calc-meta-item">
+                                <i class="fas fa-stopwatch"></i>
+                                <span>Waktu Cetak: <strong>${Security.sanitizeHTML(product.productionTime || '1 - 2 Jam')}</strong></span>
+                            </div>
+                            <div class="calc-meta-item">
+                                <i class="fas fa-tags"></i>
+                                <span>Minimal Pesan: <strong>${minQty} ${Security.sanitizeHTML(unitLabel)}</strong></span>
+                            </div>
+                            <div class="calc-meta-item calc-meta-user">
+                                <i class="fas fa-user-check"></i>
+                                <span>Pemesan: <strong>${Security.sanitizeHTML(session.name || 'Pelanggan')}</strong></span>
+                            </div>
+                        </div>
                     </div>
                 </div>
+
                 <div class="calc-form-col">
                     <form id="printing-custom-form">
-                        <!-- Jumlah Qty -->
-                        <div class="form-group">
-                            <label>Jumlah Pesanan (${priceInfo.unit})</label>
-                            <input type="number" id="calc-qty" value="${priceInfo.minOrder || 1}" min="${priceInfo.minOrder || 1}" max="5000">
+                        <!-- Step 1: Jumlah Qty -->
+                        <div class="calc-field-block">
+                            <label class="calc-step-label" for="calc-qty">
+                                <span class="calc-step-num">1</span>
+                                Jumlah Pesanan (${Security.sanitizeHTML(unitLabel)})
+                            </label>
+                            <div class="calc-qty-stepper">
+                                <button type="button" class="calc-qty-btn" id="calc-qty-minus" aria-label="Kurangi jumlah"><i class="fas fa-minus"></i></button>
+                                <input type="number" id="calc-qty" value="${minQty}" min="${minQty}" max="5000">
+                                <button type="button" class="calc-qty-btn" id="calc-qty-plus" aria-label="Tambah jumlah"><i class="fas fa-plus"></i></button>
+                                <span class="calc-qty-unit">${Security.sanitizeHTML(unitLabel)}</span>
+                            </div>
                         </div>
 
-                        <!-- Opsi Finishing -->
-                        <div class="form-group">
-                            <label>Pilihan Finishing & Hasil Akhir</label>
-                            <select id="calc-finishing">
+                        <!-- Step 2: Opsi Finishing -->
+                        <div class="calc-field-block">
+                            <label class="calc-step-label" for="calc-finishing">
+                                <span class="calc-step-num">2</span>
+                                Pilihan Finishing & Hasil Akhir
+                            </label>
+                            <select id="calc-finishing" class="calc-select">
                                 ${finishingOpts.map(f => {
                                     const extra = (priceInfo.finishingPrices && priceInfo.finishingPrices[f.id]) || 0;
                                     return `<option value="${f.id}" data-extra="${extra}">
-                                        ${f.label} ${extra > 0 ? `(+${formatRupiah(extra)})` : '(Gratis)'}
+                                        ${f.label} ${extra > 0 ? `(+${formatRupiah(extra)})` : '— Gratis'}
                                     </option>`;
                                 }).join('')}
                             </select>
                         </div>
 
-                        <!-- Upload File Desain -->
-                        <div class="form-group">
-                            <label>Upload File Desain Siap Cetak (PDF / TIFF / PNG / JPG / ZIP)</label>
+                        <!-- Step 3: Upload File Desain -->
+                        <div class="calc-field-block">
+                            <label class="calc-step-label">
+                                <span class="calc-step-num">3</span>
+                                Upload File Desain
+                                <span class="calc-optional-badge">Opsional</span>
+                            </label>
                             <div class="upload-dropzone" id="upload-dropzone">
-                                <i class="fas fa-cloud-upload-alt"></i>
-                                <span id="upload-label">Klik untuk pilih file desain dari komputer / HP</span>
+                                <div class="upload-dropzone-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                                <div class="upload-dropzone-text">
+                                    <strong id="upload-label">Klik untuk pilih file desain dari HP / PC</strong>
+                                    <span>PDF, TIFF, PNG, JPG, ZIP (Maks. 50MB) • Bisa kirim lewat WA nanti</span>
+                                </div>
                                 <input type="file" id="calc-file" accept=".pdf,.tiff,.tif,.jpg,.jpeg,.png,.zip" style="display:none;">
                             </div>
-                            <small style="color:var(--text-tertiary); font-size:0.75rem;">Maksimal 50MB. Disarankan format PDF atau TIFF (CMYK 300 DPI) untuk warna tajam.</small>
                         </div>
 
-                        <!-- Catatan Khusus Cetak -->
-                        <div class="form-group">
-                            <label>Catatan Tambahan untuk Operator</label>
-                            <input type="text" id="calc-notes" placeholder="Contoh: Tolong warna merah dibuat pekat & ring sudut diperkuat">
+                        <!-- Step 4: Catatan Khusus Cetak -->
+                        <div class="calc-field-block">
+                            <label class="calc-step-label" for="calc-notes">
+                                <span class="calc-step-num">4</span>
+                                Catatan untuk Operator
+                                <span class="calc-optional-badge">Opsional</span>
+                            </label>
+                            <input type="text" id="calc-notes" class="calc-input" placeholder="Contoh: Warna merah dibuat pekat & ring sudut diperkuat">
                         </div>
 
-                        <!-- Rincian Biaya -->
+                        <!-- Rincian Biaya & Tombol Aksi -->
                         <div class="calc-subtotal-box">
-                            <div>
-                                <span>Estimasi Total Biaya</span>
+                            <div class="calc-subtotal-info">
+                                <span class="calc-subtotal-caption">Estimasi Total Biaya</span>
                                 <h2 id="calc-total-preview">Rp 0</h2>
+                                <small id="calc-breakdown-text"></small>
                             </div>
-                            <button type="submit" class="btn btn-primary btn-lg">
+                            <button type="submit" class="btn btn-primary btn-lg calc-submit-btn">
                                 <i class="fas fa-cart-plus"></i> Masukkan Pesanan
                             </button>
                         </div>
@@ -292,15 +329,37 @@ const CustomerModule = (() => {
             const qtyInput = document.getElementById('calc-qty');
             const finishingSelect = document.getElementById('calc-finishing');
             const totalPreview = document.getElementById('calc-total-preview');
+            const breakdownEl = document.getElementById('calc-breakdown-text');
 
-            const qty = parseInt(qtyInput ? qtyInput.value : 1, 10) || 1;
+            const qty = Math.max(minQty, parseInt(qtyInput ? qtyInput.value : minQty, 10) || minQty);
             const extraFinishing = parseInt(finishingSelect && finishingSelect.selectedIndex >= 0 ? finishingSelect.options[finishingSelect.selectedIndex].getAttribute('data-extra') || 0 : 0, 10);
 
             const unitCost = priceInfo.pricePerUnit + extraFinishing;
             const total = unitCost * qty;
 
             if (totalPreview) totalPreview.textContent = formatRupiah(total);
+            if (breakdownEl) {
+                breakdownEl.textContent = `${formatRupiah(unitCost)} × ${qty} ${unitLabel}${extraFinishing > 0 ? ' (termasuk finishing)' : ''}`;
+            }
             return total;
+        }
+
+        const qtyEl = document.getElementById('calc-qty');
+        const btnMinus = document.getElementById('calc-qty-minus');
+        const btnPlus = document.getElementById('calc-qty-plus');
+        if (btnMinus && qtyEl) {
+            btnMinus.addEventListener('click', () => {
+                const cur = parseInt(qtyEl.value, 10) || minQty;
+                qtyEl.value = Math.max(minQty, cur - 1);
+                calculateLiveTotal();
+            });
+        }
+        if (btnPlus && qtyEl) {
+            btnPlus.addEventListener('click', () => {
+                const cur = parseInt(qtyEl.value, 10) || minQty;
+                qtyEl.value = Math.min(5000, cur + 1);
+                calculateLiveTotal();
+            });
         }
 
         ['calc-qty', 'calc-finishing'].forEach(id => {
@@ -318,7 +377,8 @@ const CustomerModule = (() => {
             dropzone.addEventListener('click', () => fileInput.click());
             fileInput.addEventListener('change', () => {
                 if (fileInput.files.length > 0) {
-                    uploadLabel.innerHTML = `<strong><i class="fas fa-check-circle" style="color:var(--success)"></i> ${fileInput.files[0].name}</strong> (${(fileInput.files[0].size / 1024 / 1024).toFixed(2)} MB)`;
+                    dropzone.classList.add('has-file');
+                    uploadLabel.innerHTML = `<i class="fas fa-check-circle" style="color:var(--success)"></i> ${Security.sanitizeHTML(fileInput.files[0].name)} (${(fileInput.files[0].size / 1024 / 1024).toFixed(2)} MB)`;
                 }
             });
         }

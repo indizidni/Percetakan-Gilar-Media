@@ -50,11 +50,12 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 1.25rem 1.75rem;
+    padding: 1.15rem 1.6rem;
     border-bottom: 1px solid var(--border-color);
     background: var(--bg-card);
-    position: relative;
-    z-index: 10;
+    position: sticky;
+    top: 0;
+    z-index: 20;
 }
 
 .modal-header h3 {
@@ -429,4 +430,354 @@
     color: var(--text-tertiary);
     cursor: pointer;
     font-size: 0.9rem;
+}
+
+/* ─── Product Detail & Order Calculator Modal ─── */
+#service-calc-modal .modal-lg {
+    max-width: 920px;
+}
+
+.calc-modal-grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 1.75rem;
+    align-items: start;
+}
+
+.calc-preview-col {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+}
+
+.calc-img-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: var(--bg-tertiary);
+}
+
+.calc-main-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.calc-price-tag {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    background: rgba(11, 17, 30, 0.88);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 800;
+    padding: 0.35rem 0.75rem;
+    border-radius: var(--radius-full);
+    border: 1px solid rgba(139, 92, 246, 0.45);
+    backdrop-filter: blur(6px);
+}
+
+.calc-preview-body {
+    padding: 1.15rem 1.2rem;
+}
+
+.calc-product-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1.3;
+    margin: 0 0 0.45rem;
+}
+
+.calc-product-desc {
+    color: var(--text-secondary);
+    font-size: 0.83rem;
+    line-height: 1.55;
+    margin: 0 0 1rem;
+}
+
+.calc-meta-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.calc-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.calc-meta-item i {
+    width: 16px;
+    text-align: center;
+    color: var(--accent-start);
+    flex-shrink: 0;
+}
+
+.calc-meta-item strong {
+    color: var(--text-primary);
+}
+
+.calc-meta-user {
+    margin-top: 0.25rem;
+    padding: 0.55rem 0.75rem;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    border-radius: var(--radius-md);
+}
+
+.calc-meta-user i {
+    color: var(--success);
+}
+
+/* Guided Order Form Column */
+.calc-form-col form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+}
+
+.calc-field-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.calc-step-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.calc-step-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--gradient-primary);
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.calc-optional-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-tertiary);
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    padding: 0.1rem 0.5rem;
+    border-radius: var(--radius-full);
+    margin-left: auto;
+}
+
+.calc-qty-stepper {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.calc-qty-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all var(--transition-fast);
+    flex-shrink: 0;
+}
+
+.calc-qty-btn:hover {
+    border-color: var(--accent-start);
+    background: rgba(139, 92, 246, 0.12);
+    color: var(--accent-start);
+}
+
+.calc-qty-stepper input[type="number"] {
+    width: 100px;
+    height: 42px;
+    text-align: center;
+    font-weight: 800;
+    font-size: 1rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    padding: 0 0.5rem;
+}
+
+.calc-qty-unit {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    padding: 0.45rem 0.85rem;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+
+.calc-select,
+.calc-input {
+    width: 100%;
+    padding: 0.72rem 0.95rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-size: 0.88rem;
+    font-family: inherit;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.calc-select:focus,
+.calc-input:focus,
+.calc-qty-stepper input[type="number"]:focus {
+    outline: none;
+    border-color: var(--accent-start);
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
+}
+
+.upload-dropzone {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.95rem 1.1rem;
+    border: 1.5px dashed rgba(139, 92, 246, 0.45);
+    border-radius: var(--radius-lg);
+    background: rgba(139, 92, 246, 0.06);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.upload-dropzone:hover {
+    border-color: var(--accent-start);
+    background: rgba(139, 92, 246, 0.12);
+}
+
+.upload-dropzone.has-file {
+    border-color: var(--success);
+    background: rgba(16, 185, 129, 0.08);
+}
+
+.upload-dropzone-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-md);
+    background: rgba(139, 92, 246, 0.16);
+    color: var(--accent-start);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+
+.upload-dropzone.has-file .upload-dropzone-icon {
+    background: rgba(16, 185, 129, 0.18);
+    color: var(--success);
+}
+
+.upload-dropzone-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+    min-width: 0;
+}
+
+.upload-dropzone-text strong {
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    word-break: break-word;
+}
+
+.upload-dropzone-text span {
+    font-size: 0.74rem;
+    color: var(--text-tertiary);
+    line-height: 1.35;
+}
+
+/* Price Summary & Submit CTA Box */
+.calc-subtotal-box {
+    margin-top: 0.35rem;
+    padding: 1.05rem 1.25rem;
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.12) 0%, rgba(99, 102, 241, 0.06) 100%);
+    border: 1px solid rgba(139, 92, 246, 0.32);
+    border-radius: var(--radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.calc-subtotal-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.calc-subtotal-caption {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--text-secondary);
+}
+
+.calc-subtotal-info h2 {
+    font-size: 1.55rem;
+    font-weight: 900;
+    color: var(--text-primary);
+    margin: 0;
+    line-height: 1.15;
+}
+
+.calc-subtotal-info small {
+    font-size: 0.74rem;
+    color: var(--text-tertiary);
+}
+
+.calc-submit-btn {
+    padding: 0.8rem 1.4rem;
+    font-weight: 800;
+    font-size: 0.92rem;
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+    .calc-modal-grid {
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+    }
+
+    .calc-subtotal-box {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .calc-submit-btn {
+        width: 100%;
+        justify-content: center;
+    }
 }
