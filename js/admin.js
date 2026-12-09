@@ -2852,6 +2852,7 @@ const AdminModule = (() => {
         const bcaNum = document.getElementById('cfg-bca-num');
         const bniNum = document.getElementById('cfg-bni-num');
         const mandiriNum = document.getElementById('cfg-mandiri-num');
+        const briNum = document.getElementById('cfg-bri-num');
         const ewHolder = document.getElementById('cfg-ewallet-holder');
         const ewNum = document.getElementById('cfg-ewallet-num');
         const previewImg = document.getElementById('cfg-qris-preview');
@@ -2859,10 +2860,11 @@ const AdminModule = (() => {
         const resetBtn = document.getElementById('btn-reset-qris');
 
         if (qrisMerchant) qrisMerchant.value = cfg.qrisMerchantName || '';
-        if (bankHolder) bankHolder.value = (cfg.bankBCA && cfg.bankBCA.holderName) || '';
+        if (bankHolder) bankHolder.value = (cfg.bankBCA && cfg.bankBCA.holderName) || (cfg.bankBRI && cfg.bankBRI.holderName) || (cfg.bankBNI && cfg.bankBNI.holderName) || (cfg.bankMandiri && cfg.bankMandiri.holderName) || '';
         if (bcaNum) bcaNum.value = (cfg.bankBCA && cfg.bankBCA.accountNumber) || '';
         if (bniNum) bniNum.value = (cfg.bankBNI && cfg.bankBNI.accountNumber) || '';
         if (mandiriNum) mandiriNum.value = (cfg.bankMandiri && cfg.bankMandiri.accountNumber) || '';
+        if (briNum) briNum.value = (cfg.bankBRI && cfg.bankBRI.accountNumber) || '';
         if (ewHolder) ewHolder.value = (cfg.ewallet && cfg.ewallet.holderName) || '';
         if (ewNum) ewNum.value = (cfg.ewallet && cfg.ewallet.accountNumber) || '';
 
@@ -2953,6 +2955,11 @@ const AdminModule = (() => {
                     bankMandiri: {
                         bankName: 'Bank Mandiri',
                         accountNumber: (document.getElementById('cfg-mandiri-num') ? document.getElementById('cfg-mandiri-num').value.trim() : ''),
+                        holderName: (document.getElementById('cfg-bank-holder') ? document.getElementById('cfg-bank-holder').value.trim() : '')
+                    },
+                    bankBRI: {
+                        bankName: 'Bank BRI',
+                        accountNumber: (document.getElementById('cfg-bri-num') ? document.getElementById('cfg-bri-num').value.trim() : ''),
                         holderName: (document.getElementById('cfg-bank-holder') ? document.getElementById('cfg-bank-holder').value.trim() : '')
                     },
                     ewallet: {

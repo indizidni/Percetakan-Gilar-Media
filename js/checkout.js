@@ -498,34 +498,31 @@ const Checkout = (() => {
     function applyPaymentSettingsToUI(cfg) {
         if (!cfg) return;
 
-        // BCA
-        if (cfg.bankBCA && cfg.bankBCA.accountNumber) {
-            const bcaEl = document.getElementById('pay-bca-acc');
-            const btnBca = document.getElementById('btn-copy-bca');
-            if (bcaEl) bcaEl.textContent = cfg.bankBCA.accountNumber;
-            if (btnBca) btnBca.setAttribute('data-copy', cfg.bankBCA.accountNumber.replace(/[^0-9]/g, ''));
-        }
+        // Helper update & auto-hide empty bank rows
+        const updateBankRow = (rowId, accId, btnId, bankObj) => {
+            const rowEl = document.getElementById(rowId);
+            const accEl = document.getElementById(accId);
+            const btnEl = document.getElementById(btnId);
+            const accNum = bankObj && bankObj.accountNumber ? String(bankObj.accountNumber).trim() : '';
+            if (accNum) {
+                if (rowEl) rowEl.style.display = 'flex';
+                if (accEl) accEl.textContent = accNum;
+                if (btnEl) btnEl.setAttribute('data-copy', accNum.replace(/[^0-9]/g, ''));
+            } else {
+                if (rowEl) rowEl.style.display = 'none';
+            }
+        };
 
-        // BNI
-        if (cfg.bankBNI && cfg.bankBNI.accountNumber) {
-            const bniEl = document.getElementById('pay-bni-acc');
-            const btnBni = document.getElementById('btn-copy-bni');
-            if (bniEl) bniEl.textContent = cfg.bankBNI.accountNumber;
-            if (btnBni) btnBni.setAttribute('data-copy', cfg.bankBNI.accountNumber.replace(/[^0-9]/g, ''));
-        }
-
-        // Mandiri
-        if (cfg.bankMandiri && cfg.bankMandiri.accountNumber) {
-            const manEl = document.getElementById('pay-mandiri-acc');
-            const btnMan = document.getElementById('btn-copy-mandiri');
-            if (manEl) manEl.textContent = cfg.bankMandiri.accountNumber;
-            if (btnMan) btnMan.setAttribute('data-copy', cfg.bankMandiri.accountNumber.replace(/[^0-9]/g, ''));
-        }
+        updateBankRow('row-bank-bca', 'pay-bca-acc', 'btn-copy-bca', cfg.bankBCA);
+        updateBankRow('row-bank-bni', 'pay-bni-acc', 'btn-copy-bni', cfg.bankBNI);
+        updateBankRow('row-bank-mandiri', 'pay-mandiri-acc', 'btn-copy-mandiri', cfg.bankMandiri);
+        updateBankRow('row-bank-bri', 'pay-bri-acc', 'btn-copy-bri', cfg.bankBRI);
 
         // Holder name
-        if (cfg.bankBCA && cfg.bankBCA.holderName) {
+        const holderName = (cfg.bankBCA && cfg.bankBCA.holderName) || (cfg.bankBRI && cfg.bankBRI.holderName) || (cfg.bankBNI && cfg.bankBNI.holderName) || (cfg.bankMandiri && cfg.bankMandiri.holderName) || '';
+        if (holderName) {
             const holderEl = document.getElementById('pay-holder-name');
-            if (holderEl) holderEl.textContent = cfg.bankBCA.holderName;
+            if (holderEl) holderEl.textContent = holderName;
         }
 
         // E-Wallet

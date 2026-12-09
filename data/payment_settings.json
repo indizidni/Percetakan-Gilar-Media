@@ -16,6 +16,11 @@
     "accountNumber": "137-00-1928374-1",
     "holderName": "CV. GILAR MEDIA PRINTING"
   },
+  "bankBRI": {
+    "bankName": "Bank BRI",
+    "accountNumber": "",
+    "holderName": "CV. GILAR MEDIA PRINTING"
+  },
   "ewallet": {
     "provider": "DANA / GoPay / OVO",
     "accountNumber": "0812-3456-7890",
