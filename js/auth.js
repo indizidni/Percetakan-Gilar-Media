@@ -87,10 +87,7 @@ const Auth = (() => {
                     <div style="width:28px; height:28px; border-radius:50%; background:var(--gradient-primary); color:white; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.75rem;">
                         ${(session.name || 'P')[0].toUpperCase()}
                     </div>
-                    <div style="line-height:1.2;">
-                        <strong style="font-size:0.85rem; display:block;">${Security.sanitizeHTML(session.name)}</strong>
-                        <small style="font-size:0.72rem; color:var(--text-tertiary);">${Security.sanitizeHTML(session.phone || 'Pelanggan')}</small>
-                    </div>
+                    <strong style="font-size:0.86rem; line-height:1.2; white-space:nowrap;">${Security.sanitizeHTML(session.name)}</strong>
                     <button type="button" id="btn-delete-my-account" title="Hapus Akun Saya" style="color:var(--text-tertiary); margin-left:0.25rem; font-size:0.82rem; cursor:pointer; padding:2px;">
                         <i class="fas fa-user-times"></i>
                     </button>
