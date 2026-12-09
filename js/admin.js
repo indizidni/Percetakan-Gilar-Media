@@ -2783,7 +2783,11 @@ const AdminModule = (() => {
                         if (dData.success) {
                             Security.logAuditEvent('USER_ACCOUNT_DELETED', `Menghapus akun pengguna ${userName} (${userPhone || userId})`);
                             renderSecurityAuditLogs();
-                            UI.showToast('Akun Dihapus 🗑️', dData.message, 'success');
+                            if (dData.cloudSyncWarning) {
+                                UI.showToast('Perhatian Cloud Sync ⚠️', dData.cloudSyncWarning, 'error');
+                            } else {
+                                UI.showToast('Akun Dihapus 🗑️', dData.message, 'success');
+                            }
                             await renderRBACUsers();
                         } else {
                             UI.showToast('Gagal Menghapus', dData.message || 'Terjadi kesalahan sistem', 'error');

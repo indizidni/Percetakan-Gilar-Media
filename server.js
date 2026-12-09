@@ -250,8 +250,13 @@ function parseBody(req) {
 
 // Helper: Send JSON response (flushes pending GitHub Cloud writes before finishing)
 async function sendJSON(res, statusCode, data) {
+    let hadCloudWrites = false;
     if (pendingCloudWrites.size > 0) {
+        hadCloudWrites = true;
         await flushCloudWrites();
+    }
+    if (hadCloudWrites && IS_CLOUD_SYNC_ENABLED && lastCloudSyncStatus && lastCloudSyncStatus.ok === false && data && typeof data === 'object') {
+        data.cloudSyncWarning = `Izin tulis GitHub Token ditolak (HTTP ${lastCloudSyncStatus.status}: ${lastCloudSyncStatus.error}). Ubah izin Contents menjadi Read and write pada GITHUB_TOKEN.`;
     }
     res.writeHead(statusCode, {
         'Content-Type': 'application/json; charset=UTF-8',
