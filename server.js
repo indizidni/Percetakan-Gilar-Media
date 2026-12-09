@@ -70,33 +70,35 @@ const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || '').trim();
 const GITHUB_REPO = (process.env.GITHUB_REPO || 'indizidni/Percetakan-Gilar-Media').trim();
 const GITHUB_DATA_BRANCH = (process.env.GITHUB_DATA_BRANCH || 'data-store').trim();
 const IS_CLOUD_SYNC_ENABLED = Boolean(GITHUB_TOKEN);
-const GH_FETCH_TTL_MS = 4000;
+let lastCloudSyncStatus = { ok: null, action: null, status: null, error: null, at: null };
 
 async function fetchFileFromGitHub(filePath) {
     if (!IS_CLOUD_SYNC_ENABLED) return;
     const fileName = path.basename(filePath);
-    const now = Date.now();
-    if (memCache[filePath] && ghLastFetch[fileName] && (now - ghLastFetch[fileName]) < GH_FETCH_TTL_MS) {
-        return;
-    }
     try {
         const url = `https://api.github.com/repos/${GITHUB_REPO}/contents/data/${encodeURIComponent(fileName)}?ref=${encodeURIComponent(GITHUB_DATA_BRANCH)}`;
         const resp = await fetch(url, {
+            cache: 'no-store',
             headers: {
                 'Authorization': `Bearer ${GITHUB_TOKEN}`,
                 'Accept': 'application/vnd.github+json',
                 'User-Agent': 'Percetakan-Gilar-Media-Server'
             }
         });
-        if (!resp.ok) return;
+        if (!resp.ok) {
+            lastCloudSyncStatus = { ok: false, action: `read:${fileName}`, status: resp.status, error: resp.statusText, at: new Date().toISOString() };
+            return;
+        }
         const payload = await resp.json();
         if (payload && payload.content) {
             const decoded = Buffer.from(payload.content, 'base64').toString('utf8');
             memCache[filePath] = JSON.parse(decoded);
             ghShaCache[fileName] = payload.sha;
-            ghLastFetch[fileName] = now;
+            ghLastFetch[fileName] = Date.now();
+            lastCloudSyncStatus = { ok: true, action: `read:${fileName}`, status: resp.status, error: null, at: new Date().toISOString() };
         }
     } catch (e) {
+        lastCloudSyncStatus = { ok: false, action: `read:${fileName}`, status: 0, error: e.message, at: new Date().toISOString() };
         console.warn(`GitHub sync read warning (${fileName}):`, e.message);
     }
 }
@@ -115,6 +117,7 @@ async function pushFileToGitHub(filePath, retry = true) {
     try {
         if (!ghShaCache[fileName]) {
             const getResp = await fetch(`${url}?ref=${encodeURIComponent(GITHUB_DATA_BRANCH)}`, {
+                cache: 'no-store',
                 headers: {
                     'Authorization': `Bearer ${GITHUB_TOKEN}`,
                     'Accept': 'application/vnd.github+json',
@@ -151,11 +154,21 @@ async function pushFileToGitHub(filePath, retry = true) {
                 ghShaCache[fileName] = saved.content.sha;
             }
             ghLastFetch[fileName] = Date.now();
+            lastCloudSyncStatus = { ok: true, action: `write:${fileName}`, status: putResp.status, error: null, at: new Date().toISOString() };
         } else if ((putResp.status === 409 || putResp.status === 422) && retry) {
             delete ghShaCache[fileName];
             await pushFileToGitHub(filePath, false);
+        } else {
+            let errDetail = putResp.statusText;
+            try {
+                const errJson = await putResp.json();
+                if (errJson && errJson.message) errDetail = errJson.message;
+            } catch (_) {}
+            lastCloudSyncStatus = { ok: false, action: `write:${fileName}`, status: putResp.status, error: errDetail, at: new Date().toISOString() };
+            console.error(`GitHub sync write error (${fileName}) [${putResp.status}]:`, errDetail);
         }
     } catch (e) {
+        lastCloudSyncStatus = { ok: false, action: `write:${fileName}`, status: 0, error: e.message, at: new Date().toISOString() };
         console.warn(`GitHub sync write warning (${fileName}):`, e.message);
     }
 }
@@ -300,12 +313,16 @@ const requestHandler = async (req, res) => {
         try {
             // Status sinkronisasi database cloud permanen
             if (pathname === '/api/cloud-sync-status' && req.method === 'GET') {
+                if (parsedUrl.searchParams.get('check') === '1' && IS_CLOUD_SYNC_ENABLED) {
+                    await fetchFileFromGitHub(USERS_FILE);
+                }
                 return sendJSON(res, 200, {
                     success: true,
                     cloudSyncEnabled: IS_CLOUD_SYNC_ENABLED,
                     isVercel: Boolean(process.env.VERCEL || process.env.NOW_REGION),
                     repo: GITHUB_REPO,
-                    branch: GITHUB_DATA_BRANCH
+                    branch: GITHUB_DATA_BRANCH,
+                    lastSync: lastCloudSyncStatus
                 });
             }
 
@@ -332,14 +349,16 @@ const requestHandler = async (req, res) => {
                     return sendJSON(res, 400, { success: false, message: 'Nomor WhatsApp tidak valid! Wajib diawali 08 dan terdiri dari 10–14 angka.' });
                 }
 
-                // Check existing user
-                const exists = users.find(u =>
-                    (u.phone && u.phone.replace(/[\s-]/g, '') === cleanPhone) ||
-                    (email && u.email && u.email.toLowerCase() === String(email).toLowerCase())
-                );
+                // Check existing user (bedakan pesan nomor WA vs email agar jelas)
+                const phoneExists = users.find(u => u.phone && u.phone.replace(/[\s-]/g, '') === cleanPhone);
+                if (phoneExists) {
+                    return sendJSON(res, 409, { success: false, message: 'Nomor WhatsApp sudah terdaftar! Silakan login atau gunakan nomor lain.' });
+                }
 
-                if (exists) {
-                    return sendJSON(res, 409, { success: false, message: 'Nomor WhatsApp atau Email sudah terdaftar! Silakan login.' });
+                const cleanEmail = email ? String(email).trim().toLowerCase() : '';
+                const emailExists = cleanEmail && users.find(u => u.email && u.email.toLowerCase() === cleanEmail);
+                if (emailExists) {
+                    return sendJSON(res, 409, { success: false, message: 'Alamat Email sudah terdaftar pada akun lain! Silakan login atau kosongkan/gunakan email lain.' });
                 }
 
                 const newUser = {
