@@ -172,7 +172,7 @@ function getTargetFilesForRoute(pathname) {
     if (pathname.startsWith('/api/store-profile')) return [STORE_PROFILE_FILE];
     if (pathname.startsWith('/api/orders')) return [ORDERS_FILE, CASH_LEDGER_FILE];
     if (pathname.startsWith('/api/products') || pathname.startsWith('/api/categories')) return [PRODUCTS_FILE, CATEGORIES_FILE];
-    if (pathname.startsWith('/api/users') || pathname === '/api/login' || pathname === '/api/register') return [USERS_FILE];
+    if (pathname.startsWith('/api/users') || pathname === '/api/login' || pathname === '/api/register' || pathname.startsWith('/api/password-reset')) return [USERS_FILE];
     if (pathname.startsWith('/api/cash-ledger')) return [CASH_LEDGER_FILE];
     if (pathname.startsWith('/api/inventory')) return [INVENTORY_FILE];
     if (pathname.startsWith('/api/financial-override')) return [FINANCIAL_OVERRIDE_FILE];
@@ -398,11 +398,109 @@ const requestHandler = async (req, res) => {
                     writeJSON(USERS_FILE, users);
                 }
 
-                const { passwordHash, ...safeUser } = user;
+                const { passwordHash, resetCodeHash, ...safeUser } = user;
                 return sendJSON(res, 200, {
                     success: true,
                     message: `Selamat datang kembali, ${user.name}!`,
                     user: safeUser
+                });
+            }
+
+            // ── 2b. POST /api/password-reset/generate (Master Admin Generate 6-Digit One-Time Reset Code) ──
+            if (pathname === '/api/password-reset/generate' && req.method === 'POST') {
+                const body = await parseBody(req);
+                const { userId, generatedBy } = body;
+
+                if (!userId) {
+                    return sendJSON(res, 400, { success: false, message: 'ID pengguna wajib disertakan!' });
+                }
+
+                const users = readJSON(USERS_FILE);
+                const user = users.find(u => u.id === userId);
+                if (!user) {
+                    return sendJSON(res, 404, { success: false, message: 'Akun pengguna tidak ditemukan!' });
+                }
+
+                const code = String(crypto.randomInt(100000, 999999));
+                const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+                user.resetCodeHash = hashPassword(code);
+                user.resetCodeExpiresAt = expiresAt;
+                user.resetCodeGeneratedBy = generatedBy || 'Master Admin';
+
+                writeJSON(USERS_FILE, users);
+
+                return sendJSON(res, 200, {
+                    success: true,
+                    message: `Kode reset 6-digit berhasil dibuat untuk ${user.name} (berlaku 30 menit).`,
+                    code,
+                    expiresAt,
+                    user: {
+                        id: user.id,
+                        name: user.name,
+                        phone: user.phone || '',
+                        username: user.username || ''
+                    }
+                });
+            }
+
+            // ── 2c. POST /api/password-reset/confirm (Customer Reset Password with 6-Digit Code) ──
+            if (pathname === '/api/password-reset/confirm' && req.method === 'POST') {
+                const body = await parseBody(req);
+                const { identifier, resetCode, newPassword } = body;
+
+                if (!identifier || !resetCode || !newPassword) {
+                    return sendJSON(res, 400, { success: false, message: 'Nomor WA/Email, Kode Reset 6-digit, dan Kata Sandi Baru wajib diisi!' });
+                }
+
+                if (String(newPassword).length < 6) {
+                    return sendJSON(res, 400, { success: false, message: 'Kata sandi baru wajib minimal 6 karakter!' });
+                }
+
+                const cleanCode = String(resetCode).replace(/\s+/g, '');
+                if (!/^\d{6}$/.test(cleanCode)) {
+                    return sendJSON(res, 400, { success: false, message: 'Kode reset harus terdiri dari 6 angka dari Admin.' });
+                }
+
+                const users = readJSON(USERS_FILE);
+                const cleanId = String(identifier).trim().toLowerCase();
+                const cleanPhone = cleanId.replace(/[\s-]/g, '');
+
+                const user = users.find(u =>
+                    (u.username && u.username.toLowerCase() === cleanId) ||
+                    (u.phone && u.phone.replace(/[\s-]/g, '') === cleanPhone) ||
+                    (u.email && u.email.toLowerCase() === cleanId)
+                );
+
+                if (!user) {
+                    return sendJSON(res, 404, { success: false, message: 'Akun dengan Nomor WA / Email tersebut tidak ditemukan.' });
+                }
+
+                if (!user.resetCodeHash || !user.resetCodeExpiresAt) {
+                    return sendJSON(res, 400, { success: false, message: 'Belum ada kode reset aktif untuk akun ini. Silakan minta Kode Reset ke WhatsApp Admin terlebih dahulu.' });
+                }
+
+                if (new Date(user.resetCodeExpiresAt).getTime() < Date.now()) {
+                    delete user.resetCodeHash;
+                    delete user.resetCodeExpiresAt;
+                    writeJSON(USERS_FILE, users);
+                    return sendJSON(res, 400, { success: false, message: 'Kode reset sudah kedaluwarsa (lebih dari 30 menit). Silakan minta kode baru ke WA Admin.' });
+                }
+
+                if (user.resetCodeHash !== hashPassword(cleanCode)) {
+                    return sendJSON(res, 401, { success: false, message: 'Kode reset 6-digit salah! Periksa kembali kode yang dikirim oleh Admin.' });
+                }
+
+                user.passwordHash = hashPassword(newPassword);
+                delete user.resetCodeHash;
+                delete user.resetCodeExpiresAt;
+                delete user.resetCodeGeneratedBy;
+                user.passwordUpdatedAt = new Date().toISOString();
+
+                writeJSON(USERS_FILE, users);
+
+                return sendJSON(res, 200, {
+                    success: true,
+                    message: 'Kata sandi baru berhasil disimpan! Silakan masuk menggunakan kata sandi baru Anda.'
                 });
             }
 
@@ -767,7 +865,7 @@ const requestHandler = async (req, res) => {
 
             // ── 8. GET /api/users (Sanitized list for Admin) ──
             if (pathname === '/api/users' && req.method === 'GET') {
-                const users = readJSON(USERS_FILE).map(({ passwordHash, ...u }) => u);
+                const users = readJSON(USERS_FILE).map(({ passwordHash, resetCodeHash, ...u }) => u);
                 return sendJSON(res, 200, { success: true, users });
             }
 

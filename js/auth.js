@@ -297,6 +297,112 @@ const Auth = (() => {
                 }
             });
         }
+
+        // Toggle Show/Hide Password (ikon mata 👁️)
+        document.querySelectorAll('.btn-toggle-pass').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.getAttribute('data-target');
+                const input = document.getElementById(targetId);
+                const icon = btn.querySelector('i');
+                if (!input) return;
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    if (icon) icon.className = 'fas fa-eye-slash';
+                } else {
+                    input.type = 'password';
+                    if (icon) icon.className = 'fas fa-eye';
+                }
+            });
+        });
+
+        // Forgot Password — Step 1: Request 6-Digit Reset Code via Store WhatsApp
+        const reqResetWaBtn = document.getElementById('btn-request-reset-wa');
+        if (reqResetWaBtn) {
+            reqResetWaBtn.addEventListener('click', () => {
+                const idInput = document.getElementById('reset-identifier');
+                const identifier = idInput ? idInput.value.trim() : '';
+                if (!identifier) {
+                    UI.showToast('Isi Nomor WA Dulu', 'Masukkan Nomor WhatsApp atau Email akun Anda terlebih dahulu.', 'warning');
+                    if (idInput) idInput.focus();
+                    return;
+                }
+                const profile = Security.safeGetStorage('dm_store_profile') || {
+                    storeName: 'PERCETAKAN GILAR MEDIA',
+                    whatsapp: '0812-3456-7890'
+                };
+                let storeWa = String(profile.whatsapp || '081234567890').replace(/[^0-9]/g, '');
+                if (storeWa.startsWith('0')) storeWa = '62' + storeWa.slice(1);
+                const msg = encodeURIComponent(
+                    `Halo Admin *${profile.storeName || 'PERCETAKAN GILAR MEDIA'}* 👋\n` +
+                    `Saya lupa kata sandi akun pelanggan saya:\n` +
+                    `• No. WA / Email : ${identifier}\n\n` +
+                    `Mohon bantu buatkan *Kode Reset 6-Digit* dari Master Admin ya. Terima kasih! 🙏`
+                );
+                window.open(`https://wa.me/${storeWa}?text=${msg}`, '_blank', 'noopener,noreferrer');
+            });
+        }
+
+        // Forgot Password — Step 2: Confirm Reset with 6-Digit Code
+        const resetCodeInput = document.getElementById('reset-code');
+        if (resetCodeInput) {
+            resetCodeInput.addEventListener('input', () => {
+                resetCodeInput.value = resetCodeInput.value.replace(/[^0-9]/g, '').slice(0, 6);
+            });
+        }
+
+        const forgotForm = document.getElementById('customer-forgot-form');
+        if (forgotForm) {
+            forgotForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const identifier = (document.getElementById('reset-identifier') || {}).value.trim();
+                const resetCode = (document.getElementById('reset-code') || {}).value.trim();
+                const newPassword = (document.getElementById('reset-new-password') || {}).value;
+
+                if (!identifier) {
+                    UI.showToast('Data Kurang', 'Masukkan Nomor WA atau Email akun terdaftar!', 'warning');
+                    return;
+                }
+                if (!/^\d{6}$/.test(resetCode)) {
+                    UI.showToast('Kode Tidak Valid', 'Masukkan Kode Reset 6 angka yang dikirim oleh Admin!', 'warning');
+                    return;
+                }
+                if (!newPassword || newPassword.length < 6) {
+                    UI.showToast('Kata Sandi Pendek', 'Kata sandi baru wajib minimal 6 karakter!', 'warning');
+                    return;
+                }
+
+                const btn = document.getElementById('btn-submit-reset-pass');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses Reset...';
+                }
+
+                try {
+                    const res = await fetch('/api/password-reset/confirm', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ identifier, resetCode, newPassword })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        UI.showToast('Kata Sandi Diperbarui! 🔑', data.message, 'success');
+                        forgotForm.reset();
+                        switchAuthTab('login');
+                        const logId = document.getElementById('log-identifier');
+                        if (logId) logId.value = identifier;
+                    } else {
+                        UI.showToast('Reset Gagal', data.message || 'Periksa kembali kode reset Anda', 'error');
+                    }
+                } catch (err) {
+                    UI.showToast('Kesalahan Jaringan', 'Gagal menghubungi server database', 'error');
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fas fa-check-circle"></i> 2. Simpan Kata Sandi Baru';
+                    }
+                }
+            });
+        }
     }
 
     document.addEventListener('DOMContentLoaded', init);

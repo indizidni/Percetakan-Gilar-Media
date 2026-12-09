@@ -507,8 +507,9 @@
             <!-- Tab 3: RBAC Users -->
             <div class="admin-section-pane" id="admin-pane-users">
                 <h3 style="margin-bottom: 0.2rem; font-size:1.2rem; font-weight:800;">Manajemen Pengguna & Pembagian Peran (RBAC)</h3>
-                <p style="color:var(--text-secondary); font-size:0.85rem; margin-bottom:1rem;">Data akun resmi tersimpan aman di database server (data/users.json) dengan proteksi hash password SHA-256:</p>
-                <div style="overflow-x:auto;">
+                <p style="color:var(--text-secondary); font-size:0.85rem; margin-bottom:1rem;">Data akun resmi tersimpan aman di database server (data/users.json) dengan proteksi hash password SHA-256. Gunakan tombol <strong>Buat Kode Reset</strong> jika pelanggan lupa kata sandi:</p>
+                <div id="admin-reset-code-banner" style="display:none; margin-bottom:1rem;"></div>
+                <div class="admin-table-wrap">
                     <table class="admin-data-table">
                         <thead>
                             <tr>
@@ -516,6 +517,7 @@
                                 <th>Nama Lengkap</th>
                                 <th>Role / Peran</th>
                                 <th>Status Keamanan</th>
+                                <th style="min-width:170px;">Aksi Reset Sandi</th>
                             </tr>
                         </thead>
                         <tbody id="admin-users-tbody"></tbody>

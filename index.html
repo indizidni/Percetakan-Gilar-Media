@@ -369,8 +369,15 @@
                             </div>
                             <div class="form-group">
                                 <label for="reg-password">Kata Sandi Akun <span class="required">*</span></label>
-                                <input type="password" id="reg-password" required minlength="6"
-                                    placeholder="Minimal 6 karakter">
+                                <div style="position:relative;">
+                                    <input type="password" id="reg-password" required minlength="6"
+                                        placeholder="Minimal 6 karakter" style="padding-right:2.6rem;">
+                                    <button type="button" class="btn-toggle-pass" data-target="reg-password"
+                                        aria-label="Lihat kata sandi"
+                                        style="position:absolute; right:0.65rem; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--text-tertiary); cursor:pointer; padding:0.25rem;">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
                                 <span class="form-error" id="reg-password-error"></span>
                             </div>
                             <div class="form-group auth-form-full">
@@ -400,14 +407,78 @@
                                 placeholder="Masukkan No. WA atau Email terdaftar">
                         </div>
                         <div class="form-group">
-                            <label for="log-password">Kata Sandi <span class="required">*</span></label>
-                            <input type="password" id="log-password" required placeholder="Masukkan kata sandi akun">
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <label for="log-password" style="margin-bottom:0;">Kata Sandi <span class="required">*</span></label>
+                                <a href="#" data-switch-auth-tab="forgot"
+                                    style="font-size:0.78rem; font-weight:700; color:var(--accent-start); text-decoration:none;">
+                                    Lupa kata sandi?
+                                </a>
+                            </div>
+                            <div style="position:relative; margin-top:0.4rem;">
+                                <input type="password" id="log-password" required placeholder="Masukkan kata sandi akun"
+                                    style="padding-right:2.6rem;">
+                                <button type="button" class="btn-toggle-pass" data-target="log-password"
+                                    aria-label="Lihat kata sandi"
+                                    style="position:absolute; right:0.65rem; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--text-tertiary); cursor:pointer; padding:0.25rem;">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
                         </div>
                         <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top:1rem;">
                             <i class="fas fa-sign-in-alt"></i> Masuk Akun
                         </button>
                         <div class="auth-switch-prompt">
                             Belum memiliki akun? <a href="#" data-switch-auth-tab="register">Daftar Akun Baru</a>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Tab 3: Forgot Password (Reset with 6-Digit Admin Code via WA) -->
+                <div class="auth-pane" id="auth-pane-forgot">
+                    <div style="background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.28); border-radius:var(--radius-md); padding:0.85rem 1rem; margin-bottom:1rem; font-size:0.8rem; color:var(--text-secondary); line-height:1.5;">
+                        <strong style="color:var(--text-primary); display:block; margin-bottom:0.25rem;">
+                            <i class="fas fa-key" style="color:var(--accent-start);"></i> Reset Kata Sandi Aman (2 Langkah)
+                        </strong>
+                        1. Masukkan Nomor WA terdaftar lalu klik <strong>Minta Kode Reset ke WA Admin</strong>.<br>
+                        2. Masukkan <strong>Kode Reset 6-Digit</strong> dari Admin untuk membuat kata sandi baru.
+                    </div>
+                    <form id="customer-forgot-form" novalidate>
+                        <div class="form-group">
+                            <label for="reset-identifier">Nomor WhatsApp / Email Terdaftar <span class="required">*</span></label>
+                            <input type="text" id="reset-identifier" required placeholder="Contoh: 081234567890">
+                        </div>
+
+                        <button type="button" class="btn btn-block" id="btn-request-reset-wa"
+                            style="background:linear-gradient(135deg,#25D366,#128C7E); color:#ffffff; font-weight:800; font-size:0.84rem; margin-bottom:1rem; display:inline-flex; align-items:center; justify-content:center; gap:0.5rem; border:none;">
+                            <i class="fab fa-whatsapp" style="font-size:1.05rem;"></i> 1. Minta Kode Reset ke WA Admin
+                        </button>
+
+                        <div class="auth-form-grid">
+                            <div class="form-group">
+                                <label for="reset-code">Kode Reset 6-Digit <span class="required">*</span></label>
+                                <input type="text" id="reset-code" required inputmode="numeric" maxlength="6"
+                                    placeholder="6 angka dari Admin"
+                                    style="font-family:var(--font-mono); letter-spacing:2px; font-weight:700;">
+                            </div>
+                            <div class="form-group">
+                                <label for="reset-new-password">Kata Sandi Baru <span class="required">*</span></label>
+                                <div style="position:relative;">
+                                    <input type="password" id="reset-new-password" required minlength="6"
+                                        placeholder="Minimal 6 karakter" style="padding-right:2.6rem;">
+                                    <button type="button" class="btn-toggle-pass" data-target="reset-new-password"
+                                        aria-label="Lihat kata sandi baru"
+                                        style="position:absolute; right:0.65rem; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--text-tertiary); cursor:pointer; padding:0.25rem;">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit-reset-pass" style="margin-top:0.75rem;">
+                            <i class="fas fa-check-circle"></i> 2. Simpan Kata Sandi Baru
+                        </button>
+                        <div class="auth-switch-prompt">
+                            Ingat kata sandi Anda? <a href="#" data-switch-auth-tab="login">Kembali ke Masuk Akun</a>
                         </div>
                     </form>
                 </div>

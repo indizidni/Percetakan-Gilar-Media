@@ -2624,7 +2624,7 @@ const AdminModule = (() => {
             const users = (data.success && Array.isArray(data.users)) ? data.users : [];
 
             if (users.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:1.5rem; color:var(--text-tertiary);">Belum ada data pengguna terdaftar</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1.5rem; color:var(--text-tertiary);">Belum ada data pengguna terdaftar</td></tr>`;
                 return;
             }
 
@@ -2650,14 +2650,105 @@ const AdminModule = (() => {
                     </td>
                     <td>
                         <span style="color:var(--success); font-weight:700; font-size:0.85rem;">
-                            <i class="fas fa-check-circle"></i> Aktif & Terverifikasi
+                            <i class="fas fa-check-circle"></i> Aktif &amp; Terverifikasi
                         </span>
+                    </td>
+                    <td>
+                        ${u.role !== 'admin' ? `
+                            <button type="button" class="btn btn-sm btn-outline btn-gen-reset-code"
+                                data-user-id="${Security.sanitizeHTML(u.id)}"
+                                data-user-name="${Security.sanitizeHTML(u.name || u.username)}"
+                                data-user-phone="${Security.sanitizeHTML(u.phone || '')}"
+                                style="font-size:0.76rem; font-weight:700; border-color:#f59e0b; color:#fbbf24;">
+                                <i class="fas fa-key"></i> Buat Kode Reset
+                            </button>
+                        ` : `<small style="color:var(--text-tertiary); font-size:0.75rem;">Akun Master</small>`}
                     </td>
                 </tr>
             `).join('');
+
+            tbody.querySelectorAll('.btn-gen-reset-code').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const userId = btn.getAttribute('data-user-id');
+                    const userName = btn.getAttribute('data-user-name');
+                    const userPhone = btn.getAttribute('data-user-phone');
+
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Membuat...';
+
+                    try {
+                        const session = Security.getActiveSession() || {};
+                        const rRes = await fetch('/api/password-reset/generate', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ userId, generatedBy: session.name || 'Master Admin' })
+                        });
+                        const rData = await rRes.json();
+
+                        if (rData.success && rData.code) {
+                            const profile = getActiveStoreProfile();
+                            let cleanWa = String(userPhone || '').replace(/[^0-9]/g, '');
+                            if (cleanWa.startsWith('0')) cleanWa = '62' + cleanWa.slice(1);
+                            const waMsg = encodeURIComponent(
+                                `Halo Kak *${userName}* 👋\n` +
+                                `Berikut *Kode Reset Kata Sandi* akun Anda di *${profile.storeName}*:\n\n` +
+                                `🔑 Kode Reset: *${rData.code}*\n` +
+                                `⏳ Berlaku 30 menit (hanya untuk 1x pakai).\n\n` +
+                                `Silakan buka menu *Masuk Akun -> Lupa kata sandi?* di website kami lalu masukkan kode di atas untuk membuat kata sandi baru. Terima kasih!`
+                            );
+                            const waHref = cleanWa.length >= 10 ? `https://wa.me/${cleanWa}?text=${waMsg}` : '';
+
+                            const banner = document.getElementById('admin-reset-code-banner');
+                            if (banner) {
+                                banner.style.display = 'block';
+                                banner.innerHTML = `
+                                    <div style="background:rgba(245,158,11,0.12); border:1.5px solid rgba(245,158,11,0.5); border-radius:var(--radius-lg); padding:1rem 1.25rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+                                        <div>
+                                            <div style="font-size:0.82rem; font-weight:800; color:#fbbf24; margin-bottom:4px;">
+                                                <i class="fas fa-key"></i> Kode Reset 6-Digit Aktif untuk ${Security.sanitizeHTML(userName)}
+                                            </div>
+                                            <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+                                                <span style="font-family:var(--font-mono); font-size:1.5rem; font-weight:900; letter-spacing:4px; color:#ffffff; background:rgba(15,23,42,0.7); padding:0.25rem 0.85rem; border-radius:8px; border:1px solid rgba(245,158,11,0.4);">${Security.sanitizeHTML(rData.code)}</span>
+                                                <small style="color:var(--text-secondary); font-size:0.76rem;">Berlaku 30 menit • Sekali pakai</small>
+                                            </div>
+                                        </div>
+                                        <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+                                            <button type="button" class="btn btn-sm btn-outline" id="btn-copy-reset-code" style="font-weight:700;">
+                                                <i class="fas fa-copy"></i> Salin Kode
+                                            </button>
+                                            ${waHref ? `
+                                                <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="background:linear-gradient(135deg,#25D366,#128C7E); color:#fff; border:none; font-weight:800; display:inline-flex; align-items:center; gap:0.4rem;">
+                                                    <i class="fab fa-whatsapp"></i> Kirim ke WA Pelanggan
+                                                </a>
+                                            ` : ''}
+                                        </div>
+                                    </div>
+                                `;
+                                const copyBtn = document.getElementById('btn-copy-reset-code');
+                                if (copyBtn) {
+                                    copyBtn.addEventListener('click', () => {
+                                        if (navigator.clipboard) navigator.clipboard.writeText(rData.code);
+                                        UI.showToast('Kode Disalin 📋', `Kode ${rData.code} berhasil disalin ke clipboard.`, 'success');
+                                    });
+                                }
+                            }
+                            Security.logAuditEvent('PASSWORD_RESET_CODE_GENERATED', `Membuat kode reset 6-digit untuk akun ${userName} (${userPhone || userId})`);
+                            renderSecurityAuditLogs();
+                            UI.showToast('Kode Reset Siap! 🔑', `Kode 6-digit untuk ${userName}: ${rData.code}`, 'success');
+                        } else {
+                            UI.showToast('Gagal Membuat Kode', rData.message || 'Terjadi kesalahan sistem', 'error');
+                        }
+                    } catch (err) {
+                        UI.showToast('Kesalahan Jaringan', 'Gagal menghubungi server database', 'error');
+                    } finally {
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fas fa-key"></i> Buat Kode Reset';
+                    }
+                });
+            });
         } catch (err) {
             console.error('Failed to load users:', err);
-            tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:1.5rem; color:var(--danger);"><i class="fas fa-exclamation-triangle"></i> Gagal menghubungkan ke database pengguna</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1.5rem; color:var(--danger);"><i class="fas fa-exclamation-triangle"></i> Gagal menghubungkan ke database pengguna</td></tr>`;
         }
     }
 
