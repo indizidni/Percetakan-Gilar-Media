@@ -2,10 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "outputDirectory": ".",
-  "cleanUrls": false,
-  "trailingSlash": false,
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api" },
-    { "source": "/data/(.*)", "destination": "/api" }
+  "routes": [
+    { "src": "^/data(/.*)?$", "dest": "/api" },
+    { "src": "^/(server\\.js|package\\.json|vercel\\.json)$", "dest": "/api" },
+    { "src": "^/api(/.*)?$", "dest": "/api" },
+    { "handle": "filesystem" }
   ]
 }
