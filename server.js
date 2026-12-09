@@ -1374,8 +1374,8 @@ const requestHandler = async (req, res) => {
     // ============================================
     // STATIC FILE SERVING
     // ============================================
-    // KEAMANAN KRITIS: Blokir akses langsung ke folder /data/, file konfigurasi, dan file tersembunyi
-    if (pathname.startsWith('/data/') || pathname.startsWith('/data') || pathname.includes('/.') || pathname.endsWith('.bat') || pathname.endsWith('.ps1') || pathname.endsWith('.yaml') || pathname.endsWith('.yml')) {
+    // KEAMANAN KRITIS: Blokir akses langsung ke folder /data/, file server/konfigurasi, dan file tersembunyi
+    if (pathname.startsWith('/data/') || pathname === '/data' || pathname === '/server.js' || pathname === '/package.json' || pathname === '/vercel.json' || pathname.includes('/.') || pathname.endsWith('.bat') || pathname.endsWith('.ps1') || pathname.endsWith('.yaml') || pathname.endsWith('.yml')) {
         res.writeHead(403, { 'Content-Type': 'application/json; charset=UTF-8' });
         res.end(JSON.stringify({ success: false, message: '403 Forbidden: Akses langsung ke data internal dan konfigurasi sistem diblokir demi keamanan.' }));
         return;
