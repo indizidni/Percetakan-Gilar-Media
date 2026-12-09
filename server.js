@@ -318,8 +318,40 @@ const requestHandler = async (req, res) => {
         try {
             // Status sinkronisasi database cloud permanen
             if (pathname === '/api/cloud-sync-status' && req.method === 'GET') {
+                let tokenInfo = null;
                 if (parsedUrl.searchParams.get('check') === '1' && IS_CLOUD_SYNC_ENABLED) {
                     await fetchFileFromGitHub(USERS_FILE);
+                    try {
+                        const uResp = await fetch('https://api.github.com/user', {
+                            cache: 'no-store',
+                            headers: {
+                                'Authorization': `Bearer ${GITHUB_TOKEN}`,
+                                'Accept': 'application/vnd.github+json',
+                                'User-Agent': 'Percetakan-Gilar-Media-Server'
+                            }
+                        });
+                        const uJson = await uResp.json().catch(() => ({}));
+                        const rResp = await fetch(`https://api.github.com/repos/${GITHUB_REPO}`, {
+                            cache: 'no-store',
+                            headers: {
+                                'Authorization': `Bearer ${GITHUB_TOKEN}`,
+                                'Accept': 'application/vnd.github+json',
+                                'User-Agent': 'Percetakan-Gilar-Media-Server'
+                            }
+                        });
+                        const rJson = await rResp.json().catch(() => ({}));
+                        tokenInfo = {
+                            tokenLength: GITHUB_TOKEN.length,
+                            startsWith: GITHUB_TOKEN.slice(0, 4),
+                            userStatus: uResp.status,
+                            userLogin: uJson.login || null,
+                            oauthScopes: uResp.headers.get('x-oauth-scopes'),
+                            acceptedScopes: uResp.headers.get('x-accepted-oauth-scopes'),
+                            repoPermissions: rJson.permissions || null
+                        };
+                    } catch (e) {
+                        tokenInfo = { error: e.message };
+                    }
                 }
                 return sendJSON(res, 200, {
                     success: true,
@@ -327,7 +359,8 @@ const requestHandler = async (req, res) => {
                     isVercel: Boolean(process.env.VERCEL || process.env.NOW_REGION),
                     repo: GITHUB_REPO,
                     branch: GITHUB_DATA_BRANCH,
-                    lastSync: lastCloudSyncStatus
+                    lastSync: lastCloudSyncStatus,
+                    tokenInfo
                 });
             }
 
