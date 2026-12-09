@@ -39,6 +39,10 @@ const AdminModule = (() => {
     let cachedStoreProfile = null;
     let paymentConfigEventsBound = false;
     let storeProfileEventsBound = false;
+    let livePollIntervalId = null;
+    let knownOrderIds = new Set();
+    let knownVerifyingIds = new Set();
+    let notifInitialized = false;
 
     function init() {
         setupAdminTabs();
@@ -72,6 +76,136 @@ const AdminModule = (() => {
         await syncStoreProfileFromServer();
         setupStoreProfileEvents();
         renderAllOrdersTable();
+        startLivePaymentNotifications();
+        checkCloudSyncStatus();
+    }
+
+    // ─── 0.5. Notifikasi Real-Time Pembayaran & Pesanan Masuk (Auto-Polling 10 detik) ───
+    function playNotificationChime() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const now = ctx.currentTime;
+            [880, 1318.5].forEach((freq, idx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+                gain.gain.setValueAtTime(0.14, now + idx * 0.12);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.35);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + idx * 0.12);
+                osc.stop(now + idx * 0.12 + 0.36);
+            });
+        } catch (_) {}
+    }
+
+    function updateAdminNotifBadge(orders) {
+        const list = Array.isArray(orders) ? orders : (Security.safeGetStorage('dm_all_orders') || []);
+        const pendingVerif = list.filter(o => o.paymentStatus === 'menunggu_verifikasi');
+        const badge = document.getElementById('admin-notif-badge');
+        if (badge) {
+            if (pendingVerif.length > 0) {
+                badge.textContent = pendingVerif.length;
+                badge.style.display = 'inline-flex';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+        return pendingVerif;
+    }
+
+    function startLivePaymentNotifications() {
+        const currentOrders = Security.safeGetStorage('dm_all_orders') || [];
+        if (!notifInitialized) {
+            currentOrders.forEach(o => {
+                knownOrderIds.add(o.id);
+                if (o.paymentStatus === 'menunggu_verifikasi') knownVerifyingIds.add(o.id);
+            });
+            notifInitialized = true;
+        }
+        updateAdminNotifBadge(currentOrders);
+
+        const notifBtn = document.getElementById('btn-admin-notif');
+        if (notifBtn && !notifBtn.dataset.bound) {
+            notifBtn.dataset.bound = '1';
+            notifBtn.addEventListener('click', () => {
+                const ordersTab = document.querySelector('.admin-nav-tab[data-admin-tab="orders"]');
+                if (ordersTab) ordersTab.click();
+                const payFilter = document.getElementById('admin-order-filter-payment');
+                const pending = updateAdminNotifBadge();
+                if (payFilter) {
+                    payFilter.value = pending.length > 0 ? 'menunggu_verifikasi' : 'all';
+                    renderAllOrdersTable();
+                }
+                const pane = document.getElementById('admin-pane-orders');
+                if (pane) pane.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                if (pending.length === 0) {
+                    UI.showToast('Semua Terverifikasi ✅', 'Tidak ada bukti pembayaran yang menunggu ACC saat ini.', 'info');
+                }
+            });
+        }
+
+        if (livePollIntervalId) return;
+        livePollIntervalId = setInterval(async () => {
+            if (document.hidden) return;
+            try {
+                const res = await fetch('/api/orders');
+                const data = await res.json();
+                if (!data.success || !Array.isArray(data.orders)) return;
+
+                let hasNewPayment = false;
+                let hasNewOrder = false;
+                let latestAlertText = '';
+
+                data.orders.forEach(o => {
+                    const isVerifying = o.paymentStatus === 'menunggu_verifikasi';
+                    if (isVerifying && !knownVerifyingIds.has(o.id)) {
+                        hasNewPayment = true;
+                        latestAlertText = `${(o.customer && o.customer.name) || 'Pelanggan'} mengunggah bukti bayar untuk ${o.id}. Klik Periksa Bukti / ACC Bayar.`;
+                    } else if (!knownOrderIds.has(o.id)) {
+                        hasNewOrder = true;
+                        if (!latestAlertText) {
+                            latestAlertText = `Pesanan baru ${o.id} dari ${(o.customer && o.customer.name) || 'Pelanggan'} (${formatRupiah(o.total || 0)}).`;
+                        }
+                    }
+                    knownOrderIds.add(o.id);
+                    if (isVerifying) knownVerifyingIds.add(o.id);
+                });
+
+                Security.safeSetStorage('dm_all_orders', data.orders);
+                updateAdminNotifBadge(data.orders);
+
+                if (hasNewPayment || hasNewOrder) {
+                    playNotificationChime();
+                    renderFinancialAnalytics();
+                    renderAllOrdersTable();
+                    UI.showToast(
+                        hasNewPayment ? '🔔 Bukti Pembayaran Masuk!' : '🔔 Pesanan Baru Masuk!',
+                        latestAlertText,
+                        hasNewPayment ? 'warning' : 'info'
+                    );
+                }
+            } catch (_) {}
+        }, 10000);
+    }
+
+    async function checkCloudSyncStatus() {
+        const pill = document.getElementById('admin-cloud-sync-pill');
+        if (!pill) return;
+        try {
+            const res = await fetch('/api/cloud-sync-status');
+            const data = await res.json();
+            if (data.success && data.cloudSyncEnabled) {
+                pill.innerHTML = `<span style="display:inline-flex; align-items:center; gap:0.4rem; padding:0.28rem 0.75rem; border-radius:999px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.4); color:#34d399; font-weight:700;"><i class="fas fa-cloud-upload-alt"></i> Auto-Save Cloud GitHub Aktif — Data Permanen 24 Jam (Branch: ${Security.sanitizeHTML(data.branch)})</span>`;
+            } else if (data.success && !data.isVercel) {
+                pill.innerHTML = `<span style="display:inline-flex; align-items:center; gap:0.4rem; padding:0.28rem 0.75rem; border-radius:999px; background:rgba(139,92,246,0.14); border:1px solid rgba(139,92,246,0.4); color:#c4b5fd; font-weight:700;"><i class="fas fa-hdd"></i> Penyimpanan Database Lokal Aktif (data/payment_settings.json)</span>`;
+            } else {
+                pill.innerHTML = `<span style="display:inline-flex; align-items:center; gap:0.4rem; padding:0.28rem 0.75rem; border-radius:999px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.4); color:#fbbf24; font-weight:700;"><i class="fas fa-info-circle"></i> Tambahkan GITHUB_TOKEN di Vercel Settings agar semua perubahan otomatis permanen 24 jam ke GitHub</span>`;
+            }
+        } catch (_) {}
     }
 
     // ─── 1. Sinkronisasi Data Pesanan dari Server (data/orders.json) ───

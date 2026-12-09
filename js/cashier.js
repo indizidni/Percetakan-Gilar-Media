@@ -15,6 +15,9 @@ const CashierModule = (() => {
         logs: []
     };
     let cachedStoreProfile = null;
+    let kasirPollIntervalId = null;
+    let kasirKnownOrderIds = new Set();
+    let kasirNotifInit = false;
 
     function getActiveStoreProfile() {
         const fallback = {
@@ -60,6 +63,90 @@ const CashierModule = (() => {
         renderPOSCart();
         await renderJobQueue();
         renderRegisterSummary();
+        startKasirLiveNotifications();
+    }
+
+    // ─── Notifikasi Otomatis Antrian & Pembayaran Masuk di Kasir (10 detik) ───
+    function playKasirChime() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const now = ctx.currentTime;
+            [784, 1046.5].forEach((freq, idx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+                gain.gain.setValueAtTime(0.13, now + idx * 0.12);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.32);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + idx * 0.12);
+                osc.stop(now + idx * 0.12 + 0.34);
+            });
+        } catch (_) {}
+    }
+
+    function updateKasirNotifBadge(orders) {
+        const list = Array.isArray(orders) ? orders : (Security.safeGetStorage('dm_all_orders') || []);
+        const waitingCount = list.filter(o => o.status === 'Antrian Mesin' || o.status === 'Antrian Mesin Cetak' || o.paymentStatus === 'menunggu_verifikasi').length;
+        const badge = document.getElementById('kasir-notif-badge');
+        if (badge) {
+            if (waitingCount > 0) {
+                badge.textContent = waitingCount;
+                badge.style.display = 'inline-flex';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+        return waitingCount;
+    }
+
+    function startKasirLiveNotifications() {
+        const existing = Security.safeGetStorage('dm_all_orders') || [];
+        if (!kasirNotifInit) {
+            existing.forEach(o => kasirKnownOrderIds.add(o.id));
+            kasirNotifInit = true;
+        }
+        updateKasirNotifBadge(existing);
+
+        const bellBtn = document.getElementById('btn-kasir-notif');
+        if (bellBtn && !bellBtn.dataset.bound) {
+            bellBtn.dataset.bound = '1';
+            bellBtn.addEventListener('click', () => {
+                const queueSec = document.getElementById('production-queue-section');
+                if (queueSec) queueSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        }
+
+        if (kasirPollIntervalId) return;
+        kasirPollIntervalId = setInterval(async () => {
+            if (document.hidden) return;
+            try {
+                const res = await fetch('/api/orders');
+                const data = await res.json();
+                if (!data.success || !Array.isArray(data.orders)) return;
+
+                const newlyArrived = data.orders.filter(o => !kasirKnownOrderIds.has(o.id));
+                data.orders.forEach(o => kasirKnownOrderIds.add(o.id));
+
+                Security.safeSetStorage('dm_all_orders', data.orders);
+                updateKasirNotifBadge(data.orders);
+
+                if (newlyArrived.length > 0) {
+                    playKasirChime();
+                    renderJobQueue();
+                    renderRegisterSummary();
+                    const first = newlyArrived[0];
+                    UI.showToast(
+                        '🔔 Pesanan Baru Masuk Antrian!',
+                        `${first.id} dari ${(first.customer && first.customer.name) || 'Pelanggan'} siap dicek di Antrian Mesin.`,
+                        'info'
+                    );
+                }
+            } catch (_) {}
+        }, 10000);
     }
 
     // ─── 1. POS Katalog Cetak Cepat ───

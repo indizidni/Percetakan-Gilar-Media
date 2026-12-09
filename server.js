@@ -60,8 +60,124 @@ const DEFAULT_STORE_PROFILE = {
     updatedBy: 'Master Admin'
 };
 
-// Helper: Safe Read & Write JSON with In-Memory / Cloud Tmp Fallback
+// Helper: Safe Read & Write JSON with In-Memory, Tmp Fallback & Automatic GitHub Cloud Persistence
 const memCache = {};
+const ghShaCache = {};
+const ghLastFetch = {};
+const pendingCloudWrites = new Set();
+
+const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || '').trim();
+const GITHUB_REPO = (process.env.GITHUB_REPO || 'indizidni/Percetakan-Gilar-Media').trim();
+const GITHUB_DATA_BRANCH = (process.env.GITHUB_DATA_BRANCH || 'data-store').trim();
+const IS_CLOUD_SYNC_ENABLED = Boolean(GITHUB_TOKEN);
+const GH_FETCH_TTL_MS = 4000;
+
+async function fetchFileFromGitHub(filePath) {
+    if (!IS_CLOUD_SYNC_ENABLED) return;
+    const fileName = path.basename(filePath);
+    const now = Date.now();
+    if (memCache[filePath] && ghLastFetch[fileName] && (now - ghLastFetch[fileName]) < GH_FETCH_TTL_MS) {
+        return;
+    }
+    try {
+        const url = `https://api.github.com/repos/${GITHUB_REPO}/contents/data/${encodeURIComponent(fileName)}?ref=${encodeURIComponent(GITHUB_DATA_BRANCH)}`;
+        const resp = await fetch(url, {
+            headers: {
+                'Authorization': `Bearer ${GITHUB_TOKEN}`,
+                'Accept': 'application/vnd.github+json',
+                'User-Agent': 'Percetakan-Gilar-Media-Server'
+            }
+        });
+        if (!resp.ok) return;
+        const payload = await resp.json();
+        if (payload && payload.content) {
+            const decoded = Buffer.from(payload.content, 'base64').toString('utf8');
+            memCache[filePath] = JSON.parse(decoded);
+            ghShaCache[fileName] = payload.sha;
+            ghLastFetch[fileName] = now;
+        }
+    } catch (e) {
+        console.warn(`GitHub sync read warning (${fileName}):`, e.message);
+    }
+}
+
+async function hydrateFromGitHub(filePaths) {
+    if (!IS_CLOUD_SYNC_ENABLED || !Array.isArray(filePaths) || filePaths.length === 0) return;
+    await Promise.all(filePaths.map(fp => fetchFileFromGitHub(fp)));
+}
+
+async function pushFileToGitHub(filePath, retry = true) {
+    if (!IS_CLOUD_SYNC_ENABLED || !memCache[filePath]) return;
+    const fileName = path.basename(filePath);
+    const url = `https://api.github.com/repos/${GITHUB_REPO}/contents/data/${encodeURIComponent(fileName)}`;
+    const contentBase64 = Buffer.from(JSON.stringify(memCache[filePath], null, 2), 'utf8').toString('base64');
+
+    try {
+        if (!ghShaCache[fileName]) {
+            const getResp = await fetch(`${url}?ref=${encodeURIComponent(GITHUB_DATA_BRANCH)}`, {
+                headers: {
+                    'Authorization': `Bearer ${GITHUB_TOKEN}`,
+                    'Accept': 'application/vnd.github+json',
+                    'User-Agent': 'Percetakan-Gilar-Media-Server'
+                }
+            });
+            if (getResp.ok) {
+                const existing = await getResp.json();
+                if (existing && existing.sha) ghShaCache[fileName] = existing.sha;
+            }
+        }
+
+        const body = {
+            message: `Auto-sync ${fileName} (${new Date().toISOString()})`,
+            content: contentBase64,
+            branch: GITHUB_DATA_BRANCH
+        };
+        if (ghShaCache[fileName]) body.sha = ghShaCache[fileName];
+
+        const putResp = await fetch(url, {
+            method: 'PUT',
+            headers: {
+                'Authorization': `Bearer ${GITHUB_TOKEN}`,
+                'Accept': 'application/vnd.github+json',
+                'Content-Type': 'application/json',
+                'User-Agent': 'Percetakan-Gilar-Media-Server'
+            },
+            body: JSON.stringify(body)
+        });
+
+        if (putResp.ok) {
+            const saved = await putResp.json();
+            if (saved && saved.content && saved.content.sha) {
+                ghShaCache[fileName] = saved.content.sha;
+            }
+            ghLastFetch[fileName] = Date.now();
+        } else if ((putResp.status === 409 || putResp.status === 422) && retry) {
+            delete ghShaCache[fileName];
+            await pushFileToGitHub(filePath, false);
+        }
+    } catch (e) {
+        console.warn(`GitHub sync write warning (${fileName}):`, e.message);
+    }
+}
+
+async function flushCloudWrites() {
+    if (!IS_CLOUD_SYNC_ENABLED || pendingCloudWrites.size === 0) return;
+    const targets = Array.from(pendingCloudWrites);
+    pendingCloudWrites.clear();
+    await Promise.all(targets.map(fp => pushFileToGitHub(fp)));
+}
+
+function getTargetFilesForRoute(pathname) {
+    if (pathname.startsWith('/api/payment-settings')) return [PAYMENT_SETTINGS_FILE];
+    if (pathname.startsWith('/api/store-profile')) return [STORE_PROFILE_FILE];
+    if (pathname.startsWith('/api/orders')) return [ORDERS_FILE, CASH_LEDGER_FILE];
+    if (pathname.startsWith('/api/products') || pathname.startsWith('/api/categories')) return [PRODUCTS_FILE, CATEGORIES_FILE];
+    if (pathname.startsWith('/api/users') || pathname === '/api/login' || pathname === '/api/register') return [USERS_FILE];
+    if (pathname.startsWith('/api/cash-ledger')) return [CASH_LEDGER_FILE];
+    if (pathname.startsWith('/api/inventory')) return [INVENTORY_FILE];
+    if (pathname.startsWith('/api/financial-override')) return [FINANCIAL_OVERRIDE_FILE];
+    return [];
+}
 
 function readJSON(filePath, fallback = []) {
     if (memCache[filePath]) return memCache[filePath];
@@ -81,6 +197,9 @@ function readJSON(filePath, fallback = []) {
 
 function writeJSON(filePath, data) {
     memCache[filePath] = data;
+    if (IS_CLOUD_SYNC_ENABLED) {
+        pendingCloudWrites.add(filePath);
+    }
     try {
         fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
         return true;
@@ -90,7 +209,7 @@ function writeJSON(filePath, data) {
             fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf8');
             return true;
         } catch (e2) {
-            return true; // Preserved in in-memory cache
+            return true; // Preserved in in-memory cache & queued for GitHub Cloud sync
         }
     }
 }
@@ -116,8 +235,11 @@ function parseBody(req) {
     });
 }
 
-// Helper: Send JSON response
-function sendJSON(res, statusCode, data) {
+// Helper: Send JSON response (flushes pending GitHub Cloud writes before finishing)
+async function sendJSON(res, statusCode, data) {
+    if (pendingCloudWrites.size > 0) {
+        await flushCloudWrites();
+    }
     res.writeHead(statusCode, {
         'Content-Type': 'application/json; charset=UTF-8',
         'Access-Control-Allow-Origin': '*',
@@ -176,6 +298,20 @@ const requestHandler = async (req, res) => {
     // ============================================
     if (pathname.startsWith('/api/')) {
         try {
+            // Status sinkronisasi database cloud permanen
+            if (pathname === '/api/cloud-sync-status' && req.method === 'GET') {
+                return sendJSON(res, 200, {
+                    success: true,
+                    cloudSyncEnabled: IS_CLOUD_SYNC_ENABLED,
+                    isVercel: Boolean(process.env.VERCEL || process.env.NOW_REGION),
+                    repo: GITHUB_REPO,
+                    branch: GITHUB_DATA_BRANCH
+                });
+            }
+
+            // Sinkronisasi data terbaru dari GitHub Cloud Branch sebelum menangani request
+            await hydrateFromGitHub(getTargetFilesForRoute(pathname));
+
             // ── 1. POST /api/register (Customer Registration) ──
             if (pathname === '/api/register' && req.method === 'POST') {
                 const body = await parseBody(req);
