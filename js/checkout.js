@@ -233,6 +233,7 @@ const Checkout = (() => {
                     <div>
                         <strong>${Security.sanitizeHTML(item.name)}</strong><br>
                         <small style="color:var(--text-secondary);">${Security.sanitizeHTML(item.specs)}</small>
+                        ${item.fileName ? `<br><small style="color:var(--accent-start); font-size:0.75rem;"><i class="fas fa-paperclip"></i> File (via Website): ${Security.sanitizeHTML(item.fileName)}</small>` : ''}
                     </div>
                     <span>${formatRupiah(item.price)}</span>
                 </div>
@@ -426,6 +427,7 @@ const Checkout = (() => {
                     `• Alamat : ${orderRecord.customer.address}`,
                     `• Pengambilan : ${orderRecord.deliveryMethod}`,
                     `• Metode Bayar : ${getPaymentLabel(payment)} — ${paySchemeText}`,
+                    `• File Foto/Desain : Sudah diunggah langsung via Website`,
                     ``,
                     `*Rincian Pesanan:*`,
                     itemLines,

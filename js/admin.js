@@ -1009,13 +1009,21 @@ const AdminModule = (() => {
             const phoneClean = phone.replace(/[^0-9]/g, '').replace(/^0/, '62');
 
             // Formatted Items List
-            const itemsHTML = (o.items || []).map(item => `
+            const itemsHTML = (o.items || []).map((item, idx) => `
                 <div style="margin-bottom:0.4rem; padding-bottom:0.35rem; border-bottom:1px dashed rgba(255,255,255,0.06);">
                     <div style="font-weight:700; color:var(--text-primary); font-size:0.86rem;">
                         ${Security.sanitizeHTML(item.name)} <span style="color:var(--accent-start); font-size:0.8rem;">(×${item.quantity || 1})</span>
                     </div>
                     ${item.specs ? `<div class="order-spec-chip"><i class="fas fa-sliders-h" style="font-size:0.65rem;"></i> ${Security.sanitizeHTML(item.specs)}</div>` : ''}
-                    ${item.fileName ? `<div class="order-file-badge"><i class="fas fa-paperclip"></i> ${Security.sanitizeHTML(item.fileName)}</div>` : ''}
+                    ${item.fileName ? `
+                        <div class="order-file-badge" style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
+                            <span><i class="fas fa-paperclip"></i> ${Security.sanitizeHTML(item.fileName)}</span>
+                            ${item.fileData ? `
+                                <button type="button" class="btn btn-outline btn-sm btn-admin-view-item-file" data-order-id="${o.id}" data-item-idx="${idx}" style="font-size:0.68rem; padding:1px 6px;"><i class="fas fa-eye"></i> Lihat</button>
+                                <button type="button" class="btn btn-outline btn-sm btn-admin-dl-item-file" data-order-id="${o.id}" data-item-idx="${idx}" style="font-size:0.68rem; padding:1px 6px; color:#34d399; border-color:rgba(52,211,153,0.45);"><i class="fas fa-download"></i> Unduh</button>
+                            ` : ''}
+                        </div>
+                    ` : ''}
                     ${item.notes ? `<div style="font-size:0.73rem; color:var(--text-tertiary); margin-top:2px; font-style:italic;">Catatan: "${Security.sanitizeHTML(item.notes)}"</div>` : ''}
                 </div>
             `).join('');
@@ -1167,6 +1175,49 @@ const AdminModule = (() => {
             btn.addEventListener('click', () => {
                 const id = btn.getAttribute('data-order-id');
                 openPaymentProofModal(id);
+            });
+        });
+
+        function handleAdminItemFileAction(orderId, itemIdx, forceDownload) {
+            const allOrders = Security.safeGetStorage('dm_all_orders') || [];
+            const order = allOrders.find(o => o.id === orderId);
+            const item = order && order.items ? order.items[itemIdx] : null;
+            if (!item || !item.fileData || typeof item.fileData !== 'string' || !item.fileData.startsWith('data:')) {
+                UI.showToast('Berkas Tidak Tersedia', 'File desain belum dilampirkan atau hanya berupa nama file.', 'warning');
+                return;
+            }
+            try {
+                const parts = item.fileData.split(',');
+                const mimeMatch = parts[0].match(/:(.*?);/);
+                const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+                const bstr = atob(parts[1]);
+                const u8 = new Uint8Array(bstr.length);
+                for (let i = 0; i < bstr.length; i++) u8[i] = bstr.charCodeAt(i);
+                const blobUrl = URL.createObjectURL(new Blob([u8], { type: mime }));
+                if (!forceDownload && (mime.startsWith('image/') || mime === 'application/pdf')) {
+                    window.open(blobUrl, '_blank', 'noopener,noreferrer');
+                } else {
+                    const a = document.createElement('a');
+                    a.href = blobUrl;
+                    a.download = item.fileName || `desain-${orderId}`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                }
+            } catch (e) {
+                UI.showToast('Gagal Membuka File', e.message, 'error');
+            }
+        }
+
+        tbody.querySelectorAll('.btn-admin-view-item-file').forEach(btn => {
+            btn.addEventListener('click', () => {
+                handleAdminItemFileAction(btn.getAttribute('data-order-id'), parseInt(btn.getAttribute('data-item-idx'), 10), false);
+            });
+        });
+
+        tbody.querySelectorAll('.btn-admin-dl-item-file').forEach(btn => {
+            btn.addEventListener('click', () => {
+                handleAdminItemFileAction(btn.getAttribute('data-order-id'), parseInt(btn.getAttribute('data-item-idx'), 10), true);
             });
         });
 

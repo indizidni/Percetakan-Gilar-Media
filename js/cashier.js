@@ -819,8 +819,17 @@ const CashierModule = (() => {
                     <div class="queue-items-box">
                         <strong>Rincian Cetak:</strong>
                         <ul>
-                            ${o.items.map(it => `
-                                <li>${Security.sanitizeHTML(it.name)} — <em>${Security.sanitizeHTML(it.specs || '-')}</em> ${it.fileName ? `[File: ${it.fileName}]` : ''}</li>
+                            ${o.items.map((it, idx) => `
+                                <li>
+                                    ${Security.sanitizeHTML(it.name)} — <em>${Security.sanitizeHTML(it.specs || '-')}</em>
+                                    ${it.fileName ? `<span style="color:var(--accent-start); font-weight:600;"> [File: ${Security.sanitizeHTML(it.fileName)}]</span>` : ''}
+                                    ${it.fileData ? `
+                                        <span style="display:inline-flex; gap:0.35rem; margin-left:0.35rem; vertical-align:middle;">
+                                            <button type="button" class="btn btn-outline btn-sm btn-cashier-view-item-file" data-order-id="${o.id}" data-item-idx="${idx}" style="font-size:0.7rem; padding:1px 6px;"><i class="fas fa-eye"></i> Lihat</button>
+                                            <button type="button" class="btn btn-outline btn-sm btn-cashier-dl-item-file" data-order-id="${o.id}" data-item-idx="${idx}" style="font-size:0.7rem; padding:1px 6px; color:var(--success); border-color:rgba(16,185,129,0.45);"><i class="fas fa-download"></i> Unduh</button>
+                                        </span>
+                                    ` : ''}
+                                </li>
                             `).join('')}
                         </ul>
                     </div>
@@ -942,6 +951,49 @@ const CashierModule = (() => {
                     UI.showToast('Kesalahan Jaringan', err.message, 'error');
                     btn.disabled = false;
                 }
+            });
+        });
+
+        function handleCashierItemFileAction(orderId, itemIdx, forceDownload) {
+            const allOrders = Security.safeGetStorage('dm_all_orders') || [];
+            const order = allOrders.find(o => o.id === orderId);
+            const item = order && order.items ? order.items[itemIdx] : null;
+            if (!item || !item.fileData || typeof item.fileData !== 'string' || !item.fileData.startsWith('data:')) {
+                UI.showToast('Berkas Tidak Tersedia', 'File desain belum dilampirkan atau hanya berupa nama file.', 'warning');
+                return;
+            }
+            try {
+                const parts = item.fileData.split(',');
+                const mimeMatch = parts[0].match(/:(.*?);/);
+                const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+                const bstr = atob(parts[1]);
+                const u8 = new Uint8Array(bstr.length);
+                for (let i = 0; i < bstr.length; i++) u8[i] = bstr.charCodeAt(i);
+                const blobUrl = URL.createObjectURL(new Blob([u8], { type: mime }));
+                if (!forceDownload && (mime.startsWith('image/') || mime === 'application/pdf')) {
+                    window.open(blobUrl, '_blank', 'noopener,noreferrer');
+                } else {
+                    const a = document.createElement('a');
+                    a.href = blobUrl;
+                    a.download = item.fileName || `desain-${orderId}`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                }
+            } catch (e) {
+                UI.showToast('Gagal Membuka File', e.message, 'error');
+            }
+        }
+
+        list.querySelectorAll('.btn-cashier-view-item-file').forEach(btn => {
+            btn.addEventListener('click', () => {
+                handleCashierItemFileAction(btn.getAttribute('data-order-id'), parseInt(btn.getAttribute('data-item-idx'), 10), false);
+            });
+        });
+
+        list.querySelectorAll('.btn-cashier-dl-item-file').forEach(btn => {
+            btn.addEventListener('click', () => {
+                handleCashierItemFileAction(btn.getAttribute('data-order-id'), parseInt(btn.getAttribute('data-item-idx'), 10), true);
             });
         });
 

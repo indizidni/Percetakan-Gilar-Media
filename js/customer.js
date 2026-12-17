@@ -195,6 +195,92 @@ const CustomerModule = (() => {
         openServiceCalculatorModal(productId);
     }
 
+    // ─── Helper: Kompres Foto & Baca File Desain Langsung via Website ───
+    function readAndOptimizeDesignFile(file) {
+        return new Promise((resolve, reject) => {
+            if (!file) {
+                reject(new Error('File tidak valid'));
+                return;
+            }
+            const isImage = file.type && file.type.startsWith('image/') && !/tiff?$/i.test(file.type);
+            if (!isImage && file.size > 2.2 * 1024 * 1024) {
+                reject(new Error('Ukuran file PDF/TIFF/ZIP maksimal 2.2 MB agar langsung tersimpan di website. Untuk file foto gunakan JPG/PNG/WEBP (otomatis dikompresi).'));
+                return;
+            }
+            if (isImage && file.size > 20 * 1024 * 1024) {
+                reject(new Error('Ukuran foto terlalu besar (maksimal 20 MB).'));
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error('Gagal membaca file dari perangkat Anda.'));
+            reader.onload = () => {
+                const rawUrl = reader.result;
+                if (!isImage) {
+                    resolve({ fileName: file.name, fileType: file.type || 'application/octet-stream', fileData: rawUrl, sizeBytes: file.size });
+                    return;
+                }
+                const imgEl = new Image();
+                imgEl.onerror = () => resolve({ fileName: file.name, fileType: file.type || 'image/jpeg', fileData: rawUrl, sizeBytes: file.size });
+                imgEl.onload = () => {
+                    const maxDim = 1600;
+                    let w = imgEl.naturalWidth || imgEl.width;
+                    let h = imgEl.naturalHeight || imgEl.height;
+                    if (w <= maxDim && h <= maxDim && file.size <= 350 * 1024) {
+                        resolve({ fileName: file.name, fileType: file.type || 'image/jpeg', fileData: rawUrl, sizeBytes: file.size });
+                        return;
+                    }
+                    if (w > maxDim || h > maxDim) {
+                        const scale = Math.min(maxDim / w, maxDim / h);
+                        w = Math.max(1, Math.round(w * scale));
+                        h = Math.max(1, Math.round(h * scale));
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(imgEl, 0, 0, w, h);
+                    const outMime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+                    let dataUrl = canvas.toDataURL(outMime, 0.85);
+                    if (outMime === 'image/png' && dataUrl.length > 750 * 1024) {
+                        dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                    }
+                    resolve({ fileName: file.name, fileType: outMime, fileData: dataUrl, sizeBytes: Math.round(dataUrl.length * 0.75) });
+                };
+                imgEl.src = rawUrl;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function openUploadedFileInTab(fileName, dataUrl) {
+        if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) {
+            UI.showToast('Berkas Tidak Tersedia', 'File belum memiliki lampiran data.', 'warning');
+            return;
+        }
+        try {
+            const parts = dataUrl.split(',');
+            const mimeMatch = parts[0].match(/:(.*?);/);
+            const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+            const bstr = atob(parts[1]);
+            const u8 = new Uint8Array(bstr.length);
+            for (let i = 0; i < bstr.length; i++) u8[i] = bstr.charCodeAt(i);
+            const blobUrl = URL.createObjectURL(new Blob([u8], { type: mime }));
+            if (mime.startsWith('image/') || mime === 'application/pdf') {
+                window.open(blobUrl, '_blank', 'noopener,noreferrer');
+            } else {
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = fileName || 'file-desain-gilar-media';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            }
+        } catch (e) {
+            UI.showToast('Gagal Membuka File', e.message, 'error');
+        }
+    }
+
     // ─── Calculator & Order Modal (With Live Area / Meter Calc) ───
     function openServiceCalculatorModal(productId) {
         const allProds = liveProducts.length > 0 ? liveProducts : PrintingProducts;
@@ -222,6 +308,7 @@ const CustomerModule = (() => {
 
         const minQty = priceInfo.minOrder || 1;
         const unitLabel = priceInfo.unit || 'pcs';
+        const isFileOptional = String(product.category || '').toLowerCase() === 'jasa';
 
         container.innerHTML = `
             <div class="calc-modal-grid">
@@ -282,21 +369,24 @@ const CustomerModule = (() => {
                             </select>
                         </div>
 
-                        <!-- Step 3: Upload File Desain -->
+                        <!-- Step 3: Upload File Foto / Desain (Langsung via Website) -->
                         <div class="calc-field-block">
                             <label class="calc-step-label">
                                 <span class="calc-step-num">3</span>
-                                Upload File Desain
-                                <span class="calc-optional-badge">Opsional</span>
+                                Upload File Foto / Desain
+                                ${isFileOptional
+                                    ? '<span class="calc-optional-badge">Opsional untuk Jasa</span>'
+                                    : '<span class="calc-required-badge">Wajib via Website</span>'}
                             </label>
                             <div class="upload-dropzone" id="upload-dropzone">
                                 <div class="upload-dropzone-icon"><i class="fas fa-cloud-upload-alt"></i></div>
                                 <div class="upload-dropzone-text">
-                                    <strong id="upload-label">Klik untuk pilih file desain dari HP / PC</strong>
-                                    <span>PDF, TIFF, PNG, JPG, ZIP (Maks. 50MB) • Bisa kirim lewat WA nanti</span>
+                                    <strong id="upload-label">Klik untuk pilih file foto / desain dari HP atau PC</strong>
+                                    <span id="upload-sublabel">Foto (JPG, PNG, WEBP) atau PDF, TIFF, ZIP — Dikirim langsung via Website</span>
                                 </div>
-                                <input type="file" id="calc-file" accept=".pdf,.tiff,.tif,.jpg,.jpeg,.png,.zip" style="display:none;">
+                                <input type="file" id="calc-file" accept=".jpg,.jpeg,.png,.webp,.pdf,.tiff,.tif,.zip" style="display:none;">
                             </div>
+                            <div id="calc-upload-preview" class="calc-upload-preview" style="display:none;"></div>
                         </div>
 
                         <!-- Step 4: Catatan Khusus Cetak -->
@@ -373,12 +463,64 @@ const CustomerModule = (() => {
         const dropzone = document.getElementById('upload-dropzone');
         const fileInput = document.getElementById('calc-file');
         const uploadLabel = document.getElementById('upload-label');
+        const uploadPreviewBox = document.getElementById('calc-upload-preview');
+        let uploadedFile = null;
+
+        function clearUploadedFile() {
+            uploadedFile = null;
+            if (fileInput) fileInput.value = '';
+            if (dropzone) {
+                dropzone.classList.remove('has-file');
+                dropzone.classList.remove('is-error');
+            }
+            if (uploadLabel) uploadLabel.textContent = 'Klik untuk pilih file foto / desain dari HP atau PC';
+            if (uploadPreviewBox) {
+                uploadPreviewBox.style.display = 'none';
+                uploadPreviewBox.innerHTML = '';
+            }
+        }
+
         if (dropzone && fileInput) {
             dropzone.addEventListener('click', () => fileInput.click());
-            fileInput.addEventListener('change', () => {
-                if (fileInput.files.length > 0) {
+            fileInput.addEventListener('change', async () => {
+                if (!fileInput.files || fileInput.files.length === 0) return;
+                const rawFile = fileInput.files[0];
+                dropzone.classList.remove('is-error');
+                uploadLabel.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Memproses file untuk pengiriman website...`;
+                try {
+                    uploadedFile = await readAndOptimizeDesignFile(rawFile);
                     dropzone.classList.add('has-file');
-                    uploadLabel.innerHTML = `<i class="fas fa-check-circle" style="color:var(--success)"></i> ${Security.sanitizeHTML(fileInput.files[0].name)} (${(fileInput.files[0].size / 1024 / 1024).toFixed(2)} MB)`;
+                    const sizeKB = Math.max(1, Math.round((uploadedFile.sizeBytes || rawFile.size) / 1024));
+                    const sizeText = sizeKB >= 1024 ? `${(sizeKB / 1024).toFixed(2)} MB` : `${sizeKB} KB`;
+                    uploadLabel.innerHTML = `<i class="fas fa-check-circle" style="color:var(--success)"></i> ${Security.sanitizeHTML(uploadedFile.fileName)} (${sizeText})`;
+
+                    if (uploadPreviewBox) {
+                        const isImgPreview = uploadedFile.fileData && uploadedFile.fileData.startsWith('data:image/');
+                        uploadPreviewBox.innerHTML = `
+                            ${isImgPreview
+                                ? `<img src="${uploadedFile.fileData}" alt="Pratinjau Foto" class="calc-upload-thumb">`
+                                : `<div class="calc-upload-file-icon"><i class="fas fa-file-alt"></i></div>`}
+                            <div class="calc-upload-meta">
+                                <strong>${Security.sanitizeHTML(uploadedFile.fileName)}</strong>
+                                <small><i class="fas fa-globe"></i> Siap dikirim via Website (${sizeText})</small>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline" id="btn-clear-calc-file" title="Hapus / ganti file" style="color:#ef4444; border-color:rgba(239,68,68,0.4); padding:0.3rem 0.55rem;">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        `;
+                        uploadPreviewBox.style.display = 'flex';
+                        const clearBtn = document.getElementById('btn-clear-calc-file');
+                        if (clearBtn) {
+                            clearBtn.addEventListener('click', (ev) => {
+                                ev.stopPropagation();
+                                clearUploadedFile();
+                            });
+                        }
+                    }
+                } catch (err) {
+                    clearUploadedFile();
+                    dropzone.classList.add('is-error');
+                    UI.showToast('File Tidak Dapat Diproses', err.message, 'error');
                 }
             });
         }
@@ -386,12 +528,20 @@ const CustomerModule = (() => {
         const form = document.getElementById('printing-custom-form');
         form.addEventListener('submit', (e) => {
             e.preventDefault();
+            if (!isFileOptional && (!uploadedFile || !uploadedFile.fileData)) {
+                if (dropzone) dropzone.classList.add('is-error');
+                UI.showToast('File Foto / Desain Wajib Diunggah 📄', 'Pengiriman file foto dan desain hanya dilakukan melalui website ini. Silakan pilih file terlebih dahulu.', 'warning');
+                return;
+            }
+
             const total = calculateLiveTotal();
             const qty = parseInt(document.getElementById('calc-qty').value, 10) || 1;
             const notes = document.getElementById('calc-notes').value;
             const finishingSelect = document.getElementById('calc-finishing');
             const finishingLabel = finishingSelect.options[finishingSelect.selectedIndex].text;
-            const fileName = (fileInput && fileInput.files.length > 0) ? fileInput.files[0].name : 'Desain_Kustom_Customer.pdf';
+            const fileName = uploadedFile ? uploadedFile.fileName : 'Tanpa File (Layanan Jasa)';
+            const fileData = uploadedFile ? uploadedFile.fileData : null;
+            const fileType = uploadedFile ? uploadedFile.fileType : null;
 
             const specs = `${finishingLabel} (×${qty} ${priceInfo.unit || 'pcs'})`;
 
@@ -402,6 +552,8 @@ const CustomerModule = (() => {
                 quantity: qty,
                 price: total,
                 fileName,
+                fileType,
+                fileData,
                 notes: notes || '-'
             });
 
@@ -478,8 +630,11 @@ const CustomerModule = (() => {
                         </button>
                     </div>
                     <small class="cart-item-specs">${Security.sanitizeHTML(item.specs)}</small>
-                    <div class="cart-item-file">
-                        <i class="fas fa-file-invoice" style="color:var(--accent-start)"></i> File: <span>${Security.sanitizeHTML(item.fileName)}</span>
+                    <div class="cart-item-file" style="display:flex; align-items:center; gap:0.5rem;">
+                        ${(item.fileData && item.fileData.startsWith('data:image/'))
+                            ? `<img src="${item.fileData}" alt="File" style="width:30px; height:30px; object-fit:cover; border-radius:4px; border:1px solid var(--border-color); flex-shrink:0;">`
+                            : `<i class="fas fa-file-invoice" style="color:var(--accent-start)"></i>`}
+                        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Website: ${Security.sanitizeHTML(item.fileName)}</span>
                     </div>
                     <div class="cart-item-subtotal">
                         <span>Biaya:</span>
@@ -551,7 +706,7 @@ const CustomerModule = (() => {
 
         if (preflightBox) {
             preflightBox.addEventListener('click', () => {
-                UI.showToast('Layanan Cek File 📂', 'Kirimkan file desain via WhatsApp atau upload saat pemesanan untuk dicek gratis oleh operator percetakan kami.', 'info');
+                UI.showToast('Upload File via Website 📂', 'Pilih layanan cetak di katalog lalu unggah file foto atau desain Anda langsung melalui form pemesanan di website.', 'info');
             });
         }
     }
@@ -867,8 +1022,11 @@ const CustomerModule = (() => {
                                     <i class="fas fa-layer-group"></i> Rincian Item Cetak
                                 </div>
                                 <ul style="margin:0; padding-left:1.1rem; display:flex; flex-direction:column; gap:0.35rem;">
-                                    ${(found.items || []).map(it => `
-                                        <li><strong>${Security.sanitizeHTML(it.name)}</strong> — <span style="color:var(--text-secondary);">${Security.sanitizeHTML(it.specs || '-')}</span></li>
+                                    ${(found.items || []).map((it, idx) => `
+                                        <li>
+                                            <strong>${Security.sanitizeHTML(it.name)}</strong> — <span style="color:var(--text-secondary);">${Security.sanitizeHTML(it.specs || '-')}</span>
+                                            ${it.fileName ? `<div style="font-size:0.76rem; color:var(--accent-start); margin-top:2px; display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;"><span><i class="fas fa-paperclip"></i> ${Security.sanitizeHTML(it.fileName)}</span>${it.fileData ? `<button type="button" class="btn btn-outline btn-sm btn-tracker-view-item-file" data-item-idx="${idx}" style="font-size:0.7rem; padding:1px 7px;">Lihat File</button>` : ''}</div>` : ''}
+                                        </li>
                                     `).join('')}
                                 </ul>
                             </div>
@@ -1090,10 +1248,20 @@ const CustomerModule = (() => {
                 const viewProofBtn = document.getElementById('btn-tracker-view-proof');
                 if (viewProofBtn && found.paymentProof && found.paymentProof.image) {
                     viewProofBtn.addEventListener('click', () => {
-                        const win = window.open('');
-                        win.document.write(`<img src="${found.paymentProof.image}" style="max-width:100%; height:auto;" alt="Struk Transfer">`);
+                        openUploadedFileInTab(`bukti-bayar-${found.id}.jpg`, found.paymentProof.image);
                     });
                 }
+
+                // Wire Lihat File Foto / Desain per Item
+                trackerResult.querySelectorAll('.btn-tracker-view-item-file').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const idx = parseInt(btn.getAttribute('data-item-idx'), 10);
+                        const item = (found.items || [])[idx];
+                        if (item && item.fileData) {
+                            openUploadedFileInTab(item.fileName, item.fileData);
+                        }
+                    });
+                });
 
             } catch (err) {
                 trackerResult.innerHTML = `<div class="alert alert-error">Gagal mengambil data dari server: ${err.message}</div>`;
