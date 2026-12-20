@@ -104,8 +104,12 @@ const UI = (() => {
     }
 
     function setupThemeToggle() {
-        const saved = Security.safeGetStorage('dm_theme');
-        const initialTheme = saved === 'light' ? 'light' : 'dark';
+        const isStorefront = Boolean(document.getElementById('panel-customer'));
+        const storageKey = isStorefront ? 'dm_theme_storefront' : 'dm_theme';
+        const saved = Security.safeGetStorage(storageKey);
+        const initialTheme = isStorefront
+            ? (saved === 'dark' ? 'dark' : 'light')
+            : (saved === 'light' ? 'light' : 'dark');
         applyTheme(initialTheme);
 
         const toggle = document.getElementById('theme-toggle');
@@ -115,7 +119,7 @@ const UI = (() => {
             const current = document.documentElement.getAttribute('data-theme');
             const nextTheme = current === 'light' ? 'dark' : 'light';
             applyTheme(nextTheme);
-            Security.safeSetStorage('dm_theme', nextTheme);
+            Security.safeSetStorage(storageKey, nextTheme);
         });
     }
 

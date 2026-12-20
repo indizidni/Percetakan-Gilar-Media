@@ -929,3 +929,66 @@
         justify-content: center;
     }
 }
+
+/* ─── Light Mode (Model B + Model I) Modal Contrast Overrides ─── */
+[data-theme="light"] .auth-benefits-box {
+    background: rgba(194, 65, 12, 0.06);
+    border-color: rgba(194, 65, 12, 0.22);
+}
+
+[data-theme="light"] .calc-required-badge {
+    color: #9a3412;
+    background: rgba(194, 65, 12, 0.12);
+    border-color: rgba(194, 65, 12, 0.35);
+}
+
+[data-theme="light"] .calc-option-card:hover {
+    border-color: rgba(194, 65, 12, 0.55);
+    background: rgba(194, 65, 12, 0.05);
+}
+
+[data-theme="light"] .calc-option-card.active {
+    border-color: #c2410c;
+    background: rgba(194, 65, 12, 0.09);
+    box-shadow: 0 0 0 2px rgba(194, 65, 12, 0.15);
+}
+
+[data-theme="light"] .calc-option-tag.is-free {
+    color: #166534;
+    background: rgba(22, 163, 74, 0.12);
+    border-color: rgba(22, 163, 74, 0.3);
+}
+
+[data-theme="light"] .calc-option-tag.is-extra {
+    color: #9a3412;
+    background: rgba(217, 119, 6, 0.14);
+    border-color: rgba(217, 119, 6, 0.35);
+}
+
+[data-theme="light"] .upload-dropzone {
+    border-color: rgba(194, 65, 12, 0.42);
+    background: rgba(194, 65, 12, 0.04);
+}
+
+[data-theme="light"] .upload-dropzone:hover {
+    border-color: #c2410c;
+    background: rgba(194, 65, 12, 0.09);
+}
+
+[data-theme="light"] .upload-dropzone-icon {
+    background: rgba(194, 65, 12, 0.12);
+    color: #c2410c;
+}
+
+[data-theme="light"] .calc-subtotal-box {
+    background: #f5efe6;
+    border-color: rgba(194, 65, 12, 0.32);
+}
+
+[data-theme="light"] .calc-step-num {
+    background: #c2410c;
+}
+
+[data-theme="light"] .auth-tab-btn.active {
+    box-shadow: 0 4px 12px rgba(194, 65, 12, 0.25);
+}

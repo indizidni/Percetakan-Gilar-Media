@@ -135,37 +135,37 @@ const CustomerModule = (() => {
             return;
         }
 
+        const categoriesToList = liveCategories || PrintingCategories;
         grid.innerHTML = filtered.map(product => {
             const priceInfo = (typeof PrintingPrices !== 'undefined' && PrintingPrices[product.id]) 
                 ? PrintingPrices[product.id] 
                 : { pricePerUnit: product.pricePerUnit || 0, unit: product.unit || 'pcs' };
             const img = product.imageUrl || (typeof PrintingImages !== 'undefined' ? PrintingImages[product.id] || PrintingImages['default'] : 'https://images.unsplash.com/photo-1563986768609-322da13575f3?w=600&h=450&fit=crop');
+            const catObj = categoriesToList.find(c => c.id.toLowerCase() === (product.category || '').toLowerCase());
+            const catLabel = catObj ? catObj.name : (product.category || 'Layanan Cetak');
 
             return `
                 <div class="printing-card" data-product-id="${product.id}">
                     <div class="printing-card-img">
                         <img src="${img}" alt="${Security.sanitizeHTML(product.name)}" loading="lazy">
-                        ${product.badge ? `<span class="printing-badge badge-${product.badge}">${product.badge.toUpperCase()}</span>` : ''}
-                        <span class="prod-time-badge"><i class="fas fa-stopwatch"></i> ${product.productionTime || '1 - 2 Jam'}</span>
                     </div>
                     <div class="printing-card-body">
                         <div class="card-top-meta">
-                            <span class="printing-category-label">${(product.category || 'UMUM').toUpperCase()}</span>
-                            <span class="printing-rating-pill"><i class="fas fa-star"></i> ${product.rating || '4.9'}</span>
+                            <span class="printing-category-label">${Security.sanitizeHTML(catLabel)}</span>
+                            <span class="printing-time-inline"><i class="far fa-clock"></i> ${Security.sanitizeHTML(product.productionTime || '1 - 2 Jam')}</span>
                         </div>
                         <h3 class="printing-title">${Security.sanitizeHTML(product.name)}</h3>
                         <p class="printing-desc">${Security.sanitizeHTML(product.description || '')}</p>
                         
                         <div class="printing-price-row">
                             <div class="price-stack">
-                                <span class="price-from-label">Mulai dari</span>
                                 <div class="price-val-wrap">
                                     <span class="printing-unit-price">${formatRupiah(priceInfo.pricePerUnit)}</span>
-                                    <small class="printing-unit-label">/${priceInfo.unit || 'pcs'}</small>
+                                    <small class="printing-unit-label">/ ${Security.sanitizeHTML(priceInfo.unit || 'pcs')}</small>
                                 </div>
                             </div>
                             <button type="button" class="btn btn-primary btn-sm btn-order-service" data-id="${product.id}">
-                                <i class="fas fa-sliders-h"></i> Hitung & Pesan
+                                Pesan Cetak
                             </button>
                         </div>
                     </div>
@@ -173,7 +173,13 @@ const CustomerModule = (() => {
             `;
         }).join('');
 
-        // Attach Order click event -> Must check login first
+        // Attach Order click event (card & button) -> Must check login first
+        grid.querySelectorAll('.printing-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const id = card.getAttribute('data-product-id');
+                if (id) handleCustomerOrderClick(id);
+            });
+        });
         grid.querySelectorAll('.btn-order-service').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -730,6 +736,27 @@ const CustomerModule = (() => {
         if (orderBtn) {
             orderBtn.addEventListener('click', () => {
                 handleCustomerOrderClick('banner-flexi-standar');
+            });
+        }
+
+        const quickTrackForm = document.getElementById('hero-quick-track-form');
+        const quickTrackInput = document.getElementById('hero-tracker-input');
+        if (quickTrackForm && quickTrackInput) {
+            quickTrackForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const val = Security.sanitizeInput(quickTrackInput.value).trim();
+                const mainInput = document.getElementById('tracker-order-id');
+                const mainBtn = document.getElementById('btn-track-order');
+                const trackSec = document.getElementById('order-tracking-section');
+                if (!val) {
+                    if (trackSec) trackSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    if (mainInput) mainInput.focus();
+                    UI.showToast('Masukkan ID Pesanan', 'Ketik nomor pesanan Anda untuk melacak proses cetak.', 'info');
+                    return;
+                }
+                if (mainInput) mainInput.value = val;
+                if (mainBtn) mainBtn.click();
+                if (trackSec) trackSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
         }
 

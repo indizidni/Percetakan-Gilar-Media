@@ -235,3 +235,58 @@
     border: 1px solid rgba(99, 102, 241, 0.3);
     box-shadow: 0 0 12px rgba(99, 102, 241, 0.15);
 }
+
+/* ─── Model B Studio Nav Refinements ─── */
+.nav-logo-stack {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+}
+
+.nav-logo-sub {
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+    margin-top: 2px;
+}
+
+[data-theme="light"] .navbar {
+    background: #fffcf7;
+    border-bottom: 1px solid #dfd7c8;
+}
+
+[data-theme="light"] .navbar.scrolled {
+    box-shadow: 0 4px 16px -6px rgba(28, 25, 23, 0.1);
+    border-bottom-color: #d2c7b4;
+}
+
+[data-theme="light"] .logo-badge-cmyk {
+    background: #c2410c;
+    box-shadow: 0 2px 8px rgba(194, 65, 12, 0.25);
+}
+
+[data-theme="light"] .nav-logo strong {
+    background: none;
+    -webkit-text-fill-color: #c2410c;
+    color: #c2410c;
+}
+
+[data-theme="light"] .nav-btn {
+    background: #f4efe6;
+    border-color: #dfd7c8;
+    color: #1c1917;
+}
+
+[data-theme="light"] .nav-btn:hover {
+    background: #eae2d4;
+    border-color: #c2410c;
+    color: #c2410c;
+    box-shadow: none;
+}
+
+[data-theme="light"] .cart-count {
+    background: #c2410c;
+    box-shadow: 0 2px 6px rgba(194, 65, 12, 0.3);
+}

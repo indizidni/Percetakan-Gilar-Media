@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark">
+<html lang="id" data-theme="light">
 
 <head>
     <meta charset="UTF-8">
@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
@@ -47,20 +47,18 @@
                 <div class="logo-badge-cmyk">
                     <i class="fas fa-print"></i>
                 </div>
-                <span>GILAR <strong>MEDIA</strong></span>
+                <div class="nav-logo-stack">
+                    <span>GILAR <strong>MEDIA</strong></span>
+                    <small class="nav-logo-sub">PERCETAKAN DIGITAL</small>
+                </div>
             </a>
 
             <!-- Customer Navigation Links -->
             <div class="nav-menu-links" style="display:flex; gap:1.5rem; align-items:center;">
-                <a href="#cust-catalog" style="font-weight:600; font-size:0.92rem; color:var(--text-primary);"><i
-                        class="fas fa-layer-group"></i> Layanan Cetak</a>
-                <a href="#keunggulan-section" style="font-weight:600; font-size:0.92rem; color:var(--text-primary);"><i
-                        class="fas fa-award"></i> Keunggulan</a>
-                <a href="#order-tracking-section"
-                    style="font-weight:600; font-size:0.92rem; color:var(--text-primary);"><i
-                        class="fas fa-search-location"></i> Lacak Pesanan</a>
-                <a href="#lokasi-toko" style="font-weight:600; font-size:0.92rem; color:var(--text-primary);"><i
-                        class="fas fa-map-marker-alt"></i> Lokasi Toko</a>
+                <a href="#cust-catalog">Layanan Cetak</a>
+                <a href="#order-tracking-section">Lacak Pesanan</a>
+                <a href="#keunggulan-section">Cara Pesan</a>
+                <a href="#lokasi-toko">Lokasi Toko</a>
             </div>
 
             <!-- Action Controls -->
@@ -91,194 +89,108 @@
          MAIN STOREFRONT (PORTAL PELANGGAN)
          ============================================ -->
     <main id="panel-customer">
-        <!-- Hero Section (Modern Split Layout) -->
-        <section class="customer-hero">
-            <div class="container hero-container-split">
-                <!-- Left Column: Value Proposition & CTAs -->
-                <div class="customer-hero-content">
-                    <div class="hero-tag-badge">
-                        <i class="fas fa-print"></i> Percetakan Gilar Media — Solusi Cetak Digital Modern
-                    </div>
-                    <h1>Cetak Spanduk, Stiker & Merchandise <span class="gradient-text">Mudah, Cepat & Presisi</span>
-                    </h1>
-                    <p>Percetakan Gilar Media melayani pemesanan cetak digital online dan offline langsung dari workshop kami.
-                        Didukung proses pemesanan praktis, gratis konsultasi file, cetak kilat 1-2 jam jadi, serta
-                        jaminan kualitas warna tajam CMYK presisi.</p>
-
-                    <div class="hero-features-list">
-                        <div class="hero-feat-item">
-                            <i class="fas fa-bolt"></i> 1-2 Jam Jadi (Bisa Ditunggu)
-                        </div>
-                        <div class="hero-feat-item">
-                            <i class="fas fa-certificate"></i> Garansi Presisi & Rapi
-                        </div>
-                    </div>
-
-                    <div class="hero-cta-group" style="display:flex; gap:1rem; flex-wrap:wrap;">
-                        <a href="#cust-catalog" class="btn btn-primary btn-lg">
-                            <i class="fas fa-layer-group"></i> Mulai Pesan Cetak Sekarang
-                        </a>
-                        <a href="#order-tracking-section" class="btn btn-outline btn-lg" id="btn-hero-track">
-                            <i class="fas fa-search-location"></i> Lacak Status Pesanan
-                        </a>
-                    </div>
+        <!-- Editorial Studio Header + 3 Quick Highlights + Inline Order Tracker (Model B + Model I) -->
+        <section class="customer-hero studio-hero">
+            <div class="container studio-hero-grid">
+                <div class="studio-hero-copy">
+                    <span class="studio-status-pill"><span class="studio-status-dot"></span> Antrian Aktif • Siap Cetak</span>
+                    <h1>Percetakan Gilar Media — <span class="studio-accent">Cetak Mudah &amp; Rapi</span></h1>
+                    <p>Solusi cetak cepat berkualitas tinggi. Unggah file foto &amp; desain langsung di website dan pantau progresnya secara real-time.</p>
                 </div>
 
-                <!-- Right Column: Interactive Bento Grid Showcase -->
-                <div class="hero-bento-grid">
-                    <!-- Bento Tile 1: Layanan Unggulan Percetakan Gilar Media -->
-                    <div class="bento-card" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:1.5rem; display:flex; flex-direction:column; justify-content:space-between; gap:1rem;">
-                        <div class="bento-header" style="display:flex; justify-content:space-between; align-items:center;">
-                            <strong style="font-size:1.05rem; display:flex; align-items:center; gap:0.5rem; color:var(--text-primary);">
-                                <i class="fas fa-layer-group" style="color:var(--accent-start)"></i> Layanan Percetakan Modern
-                            </strong>
-                            <span class="badge" style="background:rgba(139,92,246,0.15); color:var(--accent-start); border:1px solid rgba(139,92,246,0.3); font-size:0.7rem; font-weight:800; padding:3px 8px; border-radius:4px;">PRODUKSI CEPAT</span>
+                <div class="studio-hero-right">
+                    <div class="studio-highlight-tiles">
+                        <div class="studio-mini-tile">
+                            <i class="fas fa-bolt"></i>
+                            <strong>Cetak Kilat 1–2 Jam</strong>
+                            <span>Proses cepat hari ini</span>
                         </div>
-                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
-                            <div style="background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:0.75rem; font-size:0.85rem;">
-                                <div style="color:var(--accent-start); font-weight:800; margin-bottom:2px;"><i class="fas fa-scroll"></i> Spanduk & Banner</div>
-                                <span style="font-size:0.75rem; color:var(--text-secondary);">Flexi standar & Korea tebal</span>
-                            </div>
-                            <div style="background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:0.75rem; font-size:0.85rem;">
-                                <div style="color:var(--accent-end); font-weight:800; margin-bottom:2px;"><i class="fas fa-tags"></i> Stiker & Label</div>
-                                <span style="font-size:0.75rem; color:var(--text-secondary);">Vinil & kromo siap potong</span>
-                            </div>
-                            <div style="background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:0.75rem; font-size:0.85rem;">
-                                <div style="color:var(--success); font-weight:800; margin-bottom:2px;"><i class="fas fa-id-card"></i> Kartu & Brosur</div>
-                                <span style="font-size:0.75rem; color:var(--text-secondary);">Art Paper laminasi doff/gloss</span>
-                            </div>
-                            <div style="background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:0.75rem; font-size:0.85rem;">
-                                <div style="color:#0891b2; font-weight:800; margin-bottom:2px;"><i class="fas fa-tshirt"></i> Sablon DTF & Kaos</div>
-                                <span style="font-size:0.75rem; color:var(--text-secondary);">Full color tanpa minimal order</span>
-                            </div>
+                        <div class="studio-mini-tile">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <strong>Upload Foto di Web</strong>
+                            <span>Langsung dari HP / PC</span>
                         </div>
-                        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border-color); padding-top:0.75rem;">
-                            <div>
-                                <span style="font-size:0.75rem; color:var(--text-tertiary); display:block;">Pemesanan Online 24 Jam</span>
-                                <strong style="font-size:0.88rem; color:var(--text-primary);"><i class="fas fa-check-circle" style="color:var(--success)"></i> Siap Kirim / Ambil di Toko</strong>
-                            </div>
-                            <a href="#cust-catalog" class="btn btn-sm btn-primary" style="padding:0.45rem 1rem; font-size:0.82rem; font-weight:800;">
-                                <i class="fas fa-cart-plus"></i> Pesan Sekarang
-                            </a>
+                        <div class="studio-mini-tile">
+                            <i class="fas fa-tv"></i>
+                            <strong>Pantau Antrian Live</strong>
+                            <span>Update status pengerjaan</span>
                         </div>
                     </div>
 
-                    <!-- Bento Subgrid: Preflight & QRIS Multi-Bank -->
-                    <div class="bento-subgrid">
-                        <div class="bento-mini-card" id="hero-preflight-box" style="cursor:pointer;"
-                            title="Klik untuk cek file desain Anda">
-                            <div style="display:flex; align-items:center; gap:0.5rem;">
-                                <i class="fas fa-cloud-upload-alt"
-                                    style="color:var(--accent-start); font-size:1.1rem;"></i>
-                                <strong style="font-size:0.85rem; color:var(--text-primary);">Cek File Gratis</strong>
-                            </div>
-                            <span style="font-size:0.75rem; color:var(--text-secondary);">Format JPG, PNG, PDF,
-                                TIFF</span>
-                            <span class="badge badge-new" style="font-size:0.68rem; align-self:flex-start;">Upload
-                                Langsung via Website</span>
-                        </div>
-
-                        <div class="bento-mini-card">
-                            <div style="display:flex; align-items:center; gap:0.5rem;">
-                                <i class="fas fa-qrcode"
-                                    style="color:var(--accent-start); font-size:1.1rem;"></i>
-                                <strong style="font-size:0.85rem; color:var(--text-primary);">QRIS & Multi-Bank</strong>
-                            </div>
-                            <span style="font-size:0.75rem; color:var(--text-secondary);">Scan QRIS cepat atau tunai di
-                                kasir</span>
-                            <span style="font-size:0.72rem; color:var(--accent-end); font-weight:700;"><i
-                                    class="fas fa-check-circle"></i> Praktis & Terverifikasi</span>
-                        </div>
+                    <div class="studio-hero-track-card">
+                        <form id="hero-quick-track-form" class="studio-track-form">
+                            <input type="text" id="hero-tracker-input" placeholder="Lacak pesanan — masukkan nomor resi (contoh: DM-ONL-...)" aria-label="Nomor Pesanan">
+                            <button type="submit" class="btn btn-primary studio-track-btn" id="btn-hero-track-go">
+                                <i class="fas fa-search"></i> Lacak Pesanan
+                            </button>
+                        </form>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- How It Works: 3 Langkah Mudah Pesan Cetak -->
-        <section class="container" id="keunggulan-section" style="padding-top: 2.25rem; padding-bottom: 0.5rem;">
-            <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-xl); padding: 2rem 2.25rem; box-shadow: var(--shadow-md);">
-                <div style="text-align: center; max-width: 650px; margin: 0 auto 1.75rem;">
-                    <span class="hero-tag-badge" style="margin-bottom: 0.5rem;"><i class="fas fa-check-circle"></i> PANDUAN PRAKTIS</span>
-                    <h3 style="font-size: 1.65rem; font-weight: 800; color: var(--text-primary); margin-bottom: 0.4rem;">
-                        Cara Pesan Cetak dalam <span style="background: var(--gradient-royal); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">3 Langkah Cepat</span>
-                    </h3>
-                    <p style="font-size: 0.95rem; color: var(--text-secondary); margin: 0;">Proses pemesanan digital tanpa ribet, langsung masuk antrian produksi mesin kami</p>
-                </div>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem;">
-                    <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.35rem 1.25rem; display: flex; gap: 1rem; align-items: flex-start;">
-                        <div style="width: 44px; height: 44px; border-radius: 50%; background: rgba(139, 92, 246, 0.15); color: var(--accent-start); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: 900; flex-shrink: 0; border: 1px solid rgba(139, 92, 246, 0.3);">
-                            1
-                        </div>
-                        <div>
-                            <strong style="display: block; font-size: 1rem; color: var(--text-primary); margin-bottom: 0.3rem;">Pilih Produk & Qty</strong>
-                            <span style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; display: block;">Tentukan jenis cetak (spanduk, stiker, kartu nama, dll.), jumlah pesanan, dan pilihan finishing.</span>
-                        </div>
-                    </div>
-                    <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.35rem 1.25rem; display: flex; gap: 1rem; align-items: flex-start;">
-                        <div style="width: 44px; height: 44px; border-radius: 50%; background: rgba(245, 158, 11, 0.15); color: var(--accent-end); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: 900; flex-shrink: 0; border: 1px solid rgba(245, 158, 11, 0.3);">
-                            2
-                        </div>
-                        <div>
-                            <strong style="display: block; font-size: 1rem; color: var(--text-primary); margin-bottom: 0.3rem;">Upload File Foto / Desain di Website</strong>
-                            <span style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; display: block;">Unggah langsung file foto atau desain siap cetak (JPG, PNG, PDF, TIFF, ZIP) melalui form pemesanan di website kami.</span>
-                        </div>
-                    </div>
-                    <div style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.35rem 1.25rem; display: flex; gap: 1rem; align-items: flex-start;">
-                        <div style="width: 44px; height: 44px; border-radius: 50%; background: rgba(16, 185, 129, 0.15); color: var(--success); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: 900; flex-shrink: 0; border: 1px solid rgba(16, 185, 129, 0.3);">
-                            3
-                        </div>
-                        <div>
-                            <strong style="display: block; font-size: 1rem; color: var(--text-primary); margin-bottom: 0.3rem;">Bayar & Ambil Cetakan</strong>
-                            <span style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; display: block;">Selesaikan pembayaran melalui QRIS, Transfer, atau Kasir Toko. Pantau status hingga cetakan selesai.</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Catalog Section -->
-        <section class="container" id="cust-catalog" style="padding-top: 2.5rem; padding-bottom: 3.5rem;">
-            <div class="section-header" style="text-align:center; max-width:700px; margin:0 auto 1.5rem;">
-                <span class="hero-tag-badge" style="margin-bottom:0.75rem;"><i class="fas fa-layer-group"></i> KATALOG
-                    PERCETAKAN GILAR MEDIA</span>
-                <h2 style="font-size:2.2rem; font-weight:900; letter-spacing:-0.5px;">Layanan Percetakan Digital Lengkap
-                </h2>
-                <p style="color:var(--text-secondary); margin-top:0.35rem; font-size:1.02rem;">Pilih produk di bawah ini untuk melihat spesifikasi, opsi finishing, dan langsung memesan secara online</p>
-            </div>
-
-            <!-- Control Bar (Search + Categories) -->
-            <div class="catalog-control-bar">
+        <!-- Catalog Section (Immediately Visible Above the Fold) -->
+        <section class="container studio-catalog-section" id="cust-catalog">
+            <!-- Control Bar (Underlined Category Tabs + Search) -->
+            <div class="catalog-control-bar studio-control-bar">
+                <div class="cust-categories-grid" id="cust-categories-grid"></div>
                 <div class="catalog-search-wrap">
                     <i class="fas fa-search"></i>
                     <input type="text" id="cust-search-input"
-                        placeholder="Cari layanan (Spanduk, Stiker, Kartu Nama, Brosur, Kaos...)">
+                        placeholder="Cari layanan (Spanduk, Stiker, Foto, Undangan...)">
                 </div>
-                <div class="cust-categories-grid" id="cust-categories-grid"></div>
             </div>
 
             <!-- Product / Service Grid -->
             <div class="printing-grid" id="cust-products-grid"></div>
 
-            <!-- Order Tracking Section -->
+            <!-- Order Tracking Result & Detailed Tracker Section -->
             <div class="tracker-section" id="order-tracking-section">
-                <div style="text-align: center; max-width: 600px; margin: 0 auto 1.5rem;">
-                    <h3 style="font-size: 1.6rem; font-weight: 800; margin-bottom: 0.5rem;">
-                        <i class="fas fa-search-location" style="color:var(--accent-start);"></i> Lacak Proses Produksi
-                        Pesanan
-                    </h3>
-                    <p style="color: var(--text-secondary); font-size: 0.95rem;">
-                        Pantau pesanan Anda secara langsung dari antrian mesin cetak hingga siap diambil:
-                    </p>
+                <div class="studio-tracker-head">
+                    <div>
+                        <h3><i class="fas fa-search-location"></i> Lacak Proses Produksi Pesanan</h3>
+                        <p>Pantau pesanan Anda dari verifikasi desain, antrean mesin, hingga siap diambil atau dikirim.</p>
+                    </div>
+                    <div class="studio-tracker-input-row">
+                        <input type="text" id="tracker-order-id"
+                            placeholder="Nomor ID Pesanan (Contoh: DM-ONL-XXXX)">
+                        <button type="button" class="btn btn-primary" id="btn-track-order">
+                            <i class="fas fa-search"></i> Lacak
+                        </button>
+                    </div>
                 </div>
-                <div style="max-width: 480px; margin: 0 auto; display: flex; gap: 0.5rem;">
-                    <input type="text" id="tracker-order-id"
-                        placeholder="Masukkan Nomor ID Pesanan (Contoh: DM-ONL-XXXX)"
-                        style="flex: 1; padding: 0.8rem 1rem; border: 2px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-secondary); color: var(--text-primary); font-family: var(--font-mono); font-weight: 700;">
-                    <button type="button" class="btn btn-primary" id="btn-track-order">
-                        <i class="fas fa-search"></i> Lacak
-                    </button>
+                <div id="tracker-result-box" style="margin-top: 1.25rem;"></div>
+            </div>
+
+            <!-- How It Works: 3 Langkah Mudah Pesan Cetak (Clean Studio Strip) -->
+            <div class="studio-steps-strip" id="keunggulan-section">
+                <div class="studio-steps-head">
+                    <h3>Cara Pesan Cetak dalam 3 Langkah Cepat</h3>
+                    <p>Semua proses pemesanan, unggah foto/desain, hingga pembayaran dilakukan langsung melalui website.</p>
                 </div>
-                <div id="tracker-result-box" style="margin-top: 1.5rem;"></div>
+                <div class="studio-steps-grid">
+                    <div class="studio-step-item">
+                        <span class="studio-step-num">1</span>
+                        <div>
+                            <strong>Pilih Layanan &amp; Jumlah</strong>
+                            <span>Tentukan jenis cetak (spanduk, stiker, foto, kartu nama, dll.), jumlah, dan model cetak.</span>
+                        </div>
+                    </div>
+                    <div class="studio-step-item">
+                        <span class="studio-step-num">2</span>
+                        <div>
+                            <strong>Upload File Foto / Desain di Website</strong>
+                            <span>Unggah langsung file foto atau desain siap cetak (JPG, PNG, PDF, TIFF, ZIP) pada form pemesanan.</span>
+                        </div>
+                    </div>
+                    <div class="studio-step-item">
+                        <span class="studio-step-num">3</span>
+                        <div>
+                            <strong>Bayar &amp; Pantau Status</strong>
+                            <span>Selesaikan pembayaran via QRIS, Transfer Bank, atau Kasir Toko, lalu pantau progres cetakan.</span>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
     </main>
