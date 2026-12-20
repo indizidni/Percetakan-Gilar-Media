@@ -15,10 +15,10 @@
     "minOrder": 1,
     "imageUrl": "https://images.unsplash.com/photo-1563986768609-322da13575f3?w=600&h=450&fit=crop",
     "finishingOptions": [
-      { "id": "polos", "label": "Polos (Potong Pas Gambar)" },
-      { "id": "mata-ayam", "label": "Mata Ayam (Ring 4 Sudut / Keliling)" },
-      { "id": "selongsong", "label": "Selongsong (Untuk Tiang Bambu/Besi)" },
-      { "id": "lipat-lem", "label": "Lipat Lem Rapi Keliling" }
+      { "id": "polos", "label": "Standar — Potong Pas Gambar" },
+      { "id": "mata-ayam", "label": "Pasang Ring Lubang Tali (Mata Ayam)" },
+      { "id": "selongsong", "label": "Jahit Lubang Tiang (Selongsong)" },
+      { "id": "lipat-lem", "label": "Lipat Lem Pinggir Rapi" }
     ],
     "finishingPrices": {
       "polos": 0,
@@ -43,9 +43,9 @@
     "minOrder": 1,
     "imageUrl": "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=600&h=450&fit=crop",
     "finishingOptions": [
-      { "id": "standar", "label": "Cetak Standar High-Res" },
-      { "id": "laminasi-doff", "label": "Laminasi Doff Anti Pantul" },
-      { "id": "laminasi-glossy", "label": "Laminasi Glossy Mengkilap" }
+      { "id": "standar", "label": "Cetak Standar" },
+      { "id": "laminasi-doff", "label": "Laminasi Doff (Tidak Mengkilap)" },
+      { "id": "laminasi-glossy", "label": "Laminasi Glossy (Mengkilap)" }
     ],
     "finishingPrices": {
       "standar": 0,
@@ -69,9 +69,9 @@
     "minOrder": 1,
     "imageUrl": "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&h=450&fit=crop",
     "finishingOptions": [
-      { "id": "tanpa-cutting", "label": "Hanya Cetak Lembaran A3" },
-      { "id": "kiss-cut", "label": "Kiss Cut (Potong Pola Siap Kupas)" },
-      { "id": "die-cut", "label": "Die Cut (Potong Putus per Pcs)" }
+      { "id": "tanpa-cutting", "label": "Lembaran A3 Utuh (Belum Dipotong)" },
+      { "id": "kiss-cut", "label": "Potong Setengah Putus (Tinggal Kupas)" },
+      { "id": "die-cut", "label": "Potong Putus Satuan (Per Stiker)" }
     ],
     "finishingPrices": {
       "tanpa-cutting": 0,
@@ -95,9 +95,9 @@
     "minOrder": 1,
     "imageUrl": "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=600&h=450&fit=crop",
     "finishingOptions": [
-      { "id": "1-sisi", "label": "Bahan BW / Art Carton Cetak 1 Sisi" },
+      { "id": "1-sisi", "label": "Standar — Cetak 1 Sisi" },
       { "id": "2-sisi", "label": "Cetak Bolak-Balik (2 Sisi)" },
-      { "id": "2-sisi-laminasi-doff", "label": "2 Sisi + Laminasi Doff Mewah" }
+      { "id": "2-sisi-laminasi-doff", "label": "2 Sisi + Lapisan Doff Elegan" }
     ],
     "finishingPrices": {
       "1-sisi": 0,
@@ -121,9 +121,9 @@
     "minOrder": 1,
     "imageUrl": "https://images.unsplash.com/photo-1586075010923-2dd4570fb338?w=600&h=450&fit=crop",
     "finishingOptions": [
-      { "id": "1-sisi", "label": "Cetak 1 Sisi Full Color" },
+      { "id": "1-sisi", "label": "Standar — Cetak 1 Sisi" },
       { "id": "2-sisi", "label": "Cetak 2 Sisi Bolak-Balik" },
-      { "id": "lipat-3", "label": "Lipat 3 (Tri-Fold)" }
+      { "id": "lipat-3", "label": "Lipat 3 (Model Brosur)" }
     ],
     "finishingPrices": {
       "1-sisi": 0,
@@ -147,8 +147,8 @@
     "minOrder": 1,
     "imageUrl": "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=600&h=450&fit=crop",
     "finishingOptions": [
-      { "id": "glossy", "label": "Kertas Foto Glossy Mengkilap" },
-      { "id": "silky", "label": "Kertas Foto Silky Doff (Kulit Jeruk)" }
+      { "id": "glossy", "label": "Kertas Glossy (Mengkilap)" },
+      { "id": "silky", "label": "Kertas Doff / Silky (Tidak Silau)" }
     ],
     "finishingPrices": {
       "glossy": 0,
@@ -171,9 +171,9 @@
     "minOrder": 100,
     "imageUrl": "https://images.unsplash.com/photo-1519741497674-611481863552?w=600&h=450&fit=crop",
     "finishingOptions": [
-      { "id": "standar", "label": "Pond Garis Lipat Presisi" },
-      { "id": "plastik-opp", "label": "Plus Plastik OPP Pembungkus" },
-      { "id": "foil-emas", "label": "Plus Poly Emas / Perak Mengkilap" }
+      { "id": "standar", "label": "Standar (Sudah Ada Garis Lipat)" },
+      { "id": "plastik-opp", "label": "Plus Plastik Pembungkus (OPP)" },
+      { "id": "foil-emas", "label": "Plus Tulisan Timbul Emas / Perak" }
     ],
     "finishingPrices": {
       "standar": 0,
@@ -197,8 +197,8 @@
     "minOrder": 50,
     "imageUrl": "https://images.unsplash.com/photo-1506784983877-45594efa4cbe?w=600&h=450&fit=crop",
     "finishingOptions": [
-      { "id": "klem-seng", "label": "Finishing Klem Seng Gantungan Kalender" },
-      { "id": "spiral", "label": "Jilid Spiral Kawat + Hanger" }
+      { "id": "klem-seng", "label": "Standar — Jepit Klem Seng Gantungan" },
+      { "id": "spiral", "label": "Jilid Spiral Kawat + Gantungan" }
     ],
     "finishingPrices": {
       "klem-seng": 0,
@@ -221,8 +221,8 @@
     "minOrder": 1,
     "imageUrl": "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=600&h=450&fit=crop",
     "finishingOptions": [
-      { "id": "standar-jilid", "label": "Jilid Blok Lem & Porporasi Sobekan" },
-      { "id": "nomorator", "label": "Cetak Nomorator Seri Nota Otomatis" }
+      { "id": "standar-jilid", "label": "Standar — Jilid Lem + Garis Sobek" },
+      { "id": "nomorator", "label": "Tambah Nomor Urut Seri Nota" }
     ],
     "finishingPrices": {
       "standar-jilid": 0,
@@ -245,9 +245,9 @@
     "minOrder": 20,
     "imageUrl": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&h=450&fit=crop",
     "finishingOptions": [
-      { "id": "hvs-standar", "label": "Bahan Isi Kertas HVS Standar (Rp 20.000)" },
-      { "id": "art-paper-lux", "label": "Bahan Isi Art Paper Licin Glossy (Rp 25.000)" },
-      { "id": "majmu-syarif", "label": "Edisi Tebal Majmu Syarif Hard Cover (Rp 50.000)" }
+      { "id": "hvs-standar", "label": "Isi Kertas HVS" },
+      { "id": "art-paper-lux", "label": "Isi Kertas Art Paper Licin (Standar)" },
+      { "id": "majmu-syarif", "label": "Edisi Lengkap Majmu Syarif" }
     ],
     "finishingPrices": {
       "hvs-standar": -5000,
@@ -271,9 +271,9 @@
     "minOrder": 25,
     "imageUrl": "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=600&h=450&fit=crop",
     "finishingOptions": [
-      { "id": "hvs-tipis", "label": "Bahan Isi HVS 96 Hal (Rp 7.000)" },
-      { "id": "hvs-standar", "label": "Bahan Isi HVS 128 Hal (Rp 10.000)" },
-      { "id": "art-paper-144", "label": "Bahan Isi Art Paper 144 Hal Glossy (Rp 15.000)" }
+      { "id": "hvs-tipis", "label": "Isi Kertas HVS 96 Halaman" },
+      { "id": "hvs-standar", "label": "Isi Kertas HVS 128 Halaman (Standar)" },
+      { "id": "art-paper-144", "label": "Isi Kertas Art Paper 144 Halaman" }
     ],
     "finishingPrices": {
       "hvs-tipis": -3000,
@@ -297,9 +297,9 @@
     "minOrder": 100,
     "imageUrl": "https://images.unsplash.com/photo-1530587191325-3db32d826c18?w=600&h=450&fit=crop",
     "finishingOptions": [
-      { "id": "duplex", "label": "Bahan Kertas Duplex Box" },
-      { "id": "ivory", "label": "Bahan Kertas Ivory Putih Bersih" },
-      { "id": "art-carton", "label": "Bahan Kertas Art Carton Tebal" }
+      { "id": "duplex", "label": "Standar — Kertas Duplex" },
+      { "id": "ivory", "label": "Kertas Ivory Putih Bersih" },
+      { "id": "art-carton", "label": "Kertas Art Carton Tebal" }
     ],
     "finishingPrices": {
       "duplex": 0,
@@ -323,9 +323,9 @@
     "minOrder": 1,
     "imageUrl": "https://images.unsplash.com/photo-1626785774573-4b799315345d?w=600&h=450&fit=crop",
     "finishingOptions": [
-      { "id": "setting-ringan", "label": "Setting Ringan (Rp 15.000)" },
-      { "id": "desain-standar", "label": "Desain Standar (Rp 25.000)" },
-      { "id": "desain-kompleks", "label": "Desain Kompleks / Khusus (Rp 60.000)" }
+      { "id": "setting-ringan", "label": "Setting / Edit Ringan" },
+      { "id": "desain-standar", "label": "Desain Standar" },
+      { "id": "desain-kompleks", "label": "Desain Khusus / Kompleks" }
     ],
     "finishingPrices": {
       "setting-ringan": -10000,
@@ -349,8 +349,8 @@
     "minOrder": 1,
     "imageUrl": "https://images.unsplash.com/photo-1586075010923-2dd4570fb338?w=600&h=450&fit=crop",
     "finishingOptions": [
-      { "id": "potong-lurus", "label": "Potong Sisir Bersih / Standar (Rp 5.000)" },
-      { "id": "potong-cacah", "label": "Potong Banyak Bagian / Cacah (Rp 10.000)" }
+      { "id": "potong-lurus", "label": "Potong Lurus Rapi (Standar)" },
+      { "id": "potong-cacah", "label": "Potong Banyak Bagian Kecil" }
     ],
     "finishingPrices": {
       "potong-lurus": 0,

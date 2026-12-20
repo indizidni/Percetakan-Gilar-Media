@@ -309,6 +309,7 @@ const CustomerModule = (() => {
         const minQty = priceInfo.minOrder || 1;
         const unitLabel = priceInfo.unit || 'pcs';
         const isFileOptional = String(product.category || '').toLowerCase() === 'jasa';
+        const defaultOptIdx = Math.max(0, finishingOpts.findIndex(f => ((priceInfo.finishingPrices && priceInfo.finishingPrices[f.id]) || 0) === 0));
 
         container.innerHTML = `
             <div class="calc-modal-grid">
@@ -353,20 +354,33 @@ const CustomerModule = (() => {
                             </div>
                         </div>
 
-                        <!-- Step 2: Opsi Finishing -->
+                        <!-- Step 2: Model / Hasil Cetak (Pilihan Simpel, Otomatis Terpilih Standar) -->
                         <div class="calc-field-block">
-                            <label class="calc-step-label" for="calc-finishing">
+                            <label class="calc-step-label">
                                 <span class="calc-step-num">2</span>
-                                Pilihan Finishing & Hasil Akhir
+                                Model / Hasil Cetak
+                                <span class="calc-optional-badge">Otomatis Standar</span>
                             </label>
-                            <select id="calc-finishing" class="calc-select">
-                                ${finishingOpts.map(f => {
+                            <p class="calc-step-hint">Opsi standar sudah dipilih otomatis. Klik pilihan lain hanya jika Anda butuh hasil khusus.</p>
+                            <div class="calc-option-list" id="calc-finishing-list">
+                                ${finishingOpts.map((f, idx) => {
                                     const extra = (priceInfo.finishingPrices && priceInfo.finishingPrices[f.id]) || 0;
-                                    return `<option value="${f.id}" data-extra="${extra}">
-                                        ${f.label} ${extra > 0 ? `(+${formatRupiah(extra)})` : '— Gratis'}
-                                    </option>`;
+                                    const isDefault = idx === defaultOptIdx;
+                                    const tagText = extra > 0
+                                        ? `+${formatRupiah(extra)}`
+                                        : (extra < 0 ? `Hemat ${formatRupiah(Math.abs(extra))}` : 'Termasuk');
+                                    const tagClass = extra > 0 ? 'is-extra' : 'is-free';
+                                    return `
+                                        <label class="calc-option-card ${isDefault ? 'active' : ''}">
+                                            <span class="calc-option-main">
+                                                <input type="radio" name="calc_finishing" value="${Security.sanitizeHTML(f.id)}" data-extra="${extra}" data-label="${Security.sanitizeHTML(f.label)}" ${isDefault ? 'checked' : ''}>
+                                                <span class="calc-option-name">${Security.sanitizeHTML(f.label)}</span>
+                                            </span>
+                                            <span class="calc-option-tag ${tagClass}">${tagText}</span>
+                                        </label>
+                                    `;
                                 }).join('')}
-                            </select>
+                            </div>
                         </div>
 
                         <!-- Step 3: Upload File Foto / Desain (Langsung via Website) -->
@@ -415,21 +429,29 @@ const CustomerModule = (() => {
             </div>
         `;
 
+        function getSelectedFinishing() {
+            const checked = container.querySelector('input[name="calc_finishing"]:checked');
+            if (!checked) return { label: 'Standar Hasil Cetak', extra: 0 };
+            return {
+                label: checked.getAttribute('data-label') || 'Standar',
+                extra: parseInt(checked.getAttribute('data-extra') || '0', 10) || 0
+            };
+        }
+
         function calculateLiveTotal() {
             const qtyInput = document.getElementById('calc-qty');
-            const finishingSelect = document.getElementById('calc-finishing');
             const totalPreview = document.getElementById('calc-total-preview');
             const breakdownEl = document.getElementById('calc-breakdown-text');
 
             const qty = Math.max(minQty, parseInt(qtyInput ? qtyInput.value : minQty, 10) || minQty);
-            const extraFinishing = parseInt(finishingSelect && finishingSelect.selectedIndex >= 0 ? finishingSelect.options[finishingSelect.selectedIndex].getAttribute('data-extra') || 0 : 0, 10);
+            const selectedOpt = getSelectedFinishing();
 
-            const unitCost = priceInfo.pricePerUnit + extraFinishing;
+            const unitCost = Math.max(0, priceInfo.pricePerUnit + selectedOpt.extra);
             const total = unitCost * qty;
 
             if (totalPreview) totalPreview.textContent = formatRupiah(total);
             if (breakdownEl) {
-                breakdownEl.textContent = `${formatRupiah(unitCost)} × ${qty} ${unitLabel}${extraFinishing > 0 ? ' (termasuk finishing)' : ''}`;
+                breakdownEl.textContent = `${formatRupiah(unitCost)} × ${qty} ${unitLabel} (${selectedOpt.label})`;
             }
             return total;
         }
@@ -452,10 +474,18 @@ const CustomerModule = (() => {
             });
         }
 
-        ['calc-qty', 'calc-finishing'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.addEventListener('input', calculateLiveTotal);
-            if (el) el.addEventListener('change', calculateLiveTotal);
+        if (qtyEl) {
+            qtyEl.addEventListener('input', calculateLiveTotal);
+            qtyEl.addEventListener('change', calculateLiveTotal);
+        }
+
+        container.querySelectorAll('input[name="calc_finishing"]').forEach(radio => {
+            radio.addEventListener('change', () => {
+                container.querySelectorAll('.calc-option-card').forEach(card => card.classList.remove('active'));
+                const parentCard = radio.closest('.calc-option-card');
+                if (parentCard) parentCard.classList.add('active');
+                calculateLiveTotal();
+            });
         });
 
         calculateLiveTotal();
@@ -537,8 +567,7 @@ const CustomerModule = (() => {
             const total = calculateLiveTotal();
             const qty = parseInt(document.getElementById('calc-qty').value, 10) || 1;
             const notes = document.getElementById('calc-notes').value;
-            const finishingSelect = document.getElementById('calc-finishing');
-            const finishingLabel = finishingSelect.options[finishingSelect.selectedIndex].text;
+            const finishingLabel = getSelectedFinishing().label;
             const fileName = uploadedFile ? uploadedFile.fileName : 'Tanpa File (Layanan Jasa)';
             const fileData = uploadedFile ? uploadedFile.fileData : null;
             const fileType = uploadedFile ? uploadedFile.fileType : null;
