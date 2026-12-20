@@ -442,6 +442,9 @@
                     </div>
                 </div>
 
+                <!-- Banner Ringkasan Bukti Pembayaran Masuk -->
+                <div id="admin-proof-summary-banner" style="display:none; margin-bottom:1rem; padding:0.85rem 1.15rem; border-radius:var(--radius-lg); background:var(--bg-card); border:1.5px solid rgba(194,65,12,0.35); display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap;"></div>
+
                 <!-- Search & Filters Toolbar -->
                 <div class="admin-filter-bar">
                     <div class="admin-filter-group" style="flex:1; min-width:260px;">
@@ -453,6 +456,7 @@
                         <select id="admin-order-filter-pay" class="admin-filter-select">
                             <option value="all" selected>Semua Status Bayar</option>
                             <option value="menunggu_verifikasi">⏳ Perlu Verifikasi (Struk Terkirim)</option>
+                            <option value="has_proof">📄 Semua yang Ada Bukti Transfer</option>
                             <option value="lunas">✅ Lunas (100%)</option>
                             <option value="dp_dibayar">⏳ Uang Muka (DP 50%)</option>
                             <option value="belum_bayar">❌ Belum Bayar</option>
@@ -1465,8 +1469,8 @@
                 </div>
 
                 <!-- Preview Gambar Bukti Bayar / Struk Transfer -->
-                <div style="text-align:center; background:rgba(0,0,0,0.3); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:1rem; margin-bottom:1rem; min-height:220px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
-                    <img id="proof-modal-image" src="" alt="Bukti Transfer" style="max-width:100%; max-height:420px; object-fit:contain; border-radius:var(--radius-sm); border:1px solid rgba(255,255,255,0.1); box-shadow:0 4px 15px rgba(0,0,0,0.5);">
+                <div style="text-align:center; background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:1rem; margin-bottom:1rem; min-height:220px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+                    <img id="proof-modal-image" src="" alt="Bukti Transfer" style="max-width:100%; max-height:420px; object-fit:contain; border-radius:var(--radius-sm); border:1px solid var(--border-color); box-shadow:var(--shadow-md);">
                     <div id="proof-modal-no-img" style="display:none; color:var(--text-tertiary); font-size:0.9rem;">
                         <i class="fas fa-image" style="font-size:2.5rem; margin-bottom:0.5rem; display:block; opacity:0.4;"></i>
                         Belum ada gambar bukti pembayaran yang diunggah
@@ -1481,15 +1485,23 @@
                     <strong>Catatan:</strong> <span id="proof-modal-note">-</span>
                 </div>
 
-                <!-- Action Buttons: Approve (ACC) & Reject -->
+                <!-- Action Buttons: Download, Approve (ACC) & Reject -->
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; border-top:1px solid var(--border-color); padding-top:1rem;">
-                    <button type="button" class="btn btn-outline" style="color:#ef4444; border-color:#ef4444;" id="btn-proof-modal-reject">
-                        <i class="fas fa-times-circle"></i> Tolak Bukti Bayar
-                    </button>
-                    <div style="display:flex; gap:0.5rem;">
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-outline" style="color:#ef4444; border-color:#ef4444;" id="btn-proof-modal-reject">
+                            <i class="fas fa-times-circle"></i> Tolak Bukti Bayar
+                        </button>
+                        <a href="#" download="bukti-transfer.jpg" class="btn btn-outline" id="btn-proof-modal-download" style="display:none; font-weight:700;">
+                            <i class="fas fa-download"></i> Unduh Bukti
+                        </a>
+                    </div>
+                    <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                        <span id="proof-modal-already-verified" class="badge-pay-lunas" style="display:none;">
+                            <i class="fas fa-check-circle"></i> Sudah Terverifikasi
+                        </span>
                         <button type="button" class="btn btn-outline" onclick="UI.closeModal('admin-payment-proof-modal')">Tutup</button>
                         <button type="button" class="btn btn-success" id="btn-proof-modal-approve" style="font-weight:800; font-size:0.92rem; padding:0.6rem 1.25rem;">
-                            <i class="fas fa-check-circle"></i> Setujui & ACC Pembayaran
+                            <i class="fas fa-check-circle"></i> Setujui &amp; ACC Pembayaran
                         </button>
                     </div>
                 </div>

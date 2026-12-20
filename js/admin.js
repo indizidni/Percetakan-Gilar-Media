@@ -966,7 +966,12 @@ const AdminModule = (() => {
 
             // Payment status filter
             const pStatus = o.paymentStatus || (o.paymentType === 'dp' ? 'dp_dibayar' : 'lunas');
-            if (payStatusFilter !== 'all' && pStatus !== payStatusFilter) return false;
+            const hasProofImg = Boolean(o.paymentProof && o.paymentProof.image);
+            if (payStatusFilter === 'has_proof') {
+                if (!hasProofImg) return false;
+            } else if (payStatusFilter !== 'all' && pStatus !== payStatusFilter) {
+                return false;
+            }
 
             // Search query filter
             if (searchQuery) {
@@ -981,6 +986,45 @@ const AdminModule = (() => {
 
             return true;
         });
+
+        // Update Ringkasan Bukti Pembayaran Banner
+        const proofBanner = document.getElementById('admin-proof-summary-banner');
+        if (proofBanner) {
+            const needVerifCount = allOrders.filter(o => o.paymentStatus === 'menunggu_verifikasi').length;
+            const totalProofCount = allOrders.filter(o => o.paymentProof && o.paymentProof.image).length;
+            proofBanner.style.display = 'flex';
+            proofBanner.innerHTML = `
+                <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+                    <span style="width:36px; height:36px; border-radius:10px; background:rgba(194,65,12,0.12); color:var(--accent-start); display:inline-flex; align-items:center; justify-content:center; font-size:1rem;">
+                        <i class="fas fa-receipt"></i>
+                    </span>
+                    <div style="font-size:0.84rem; line-height:1.4;">
+                        <strong style="color:var(--text-primary);">Pusat Bukti Pembayaran Pelanggan</strong>
+                        <div style="color:var(--text-secondary); font-size:0.78rem;">
+                            <strong>${needVerifCount}</strong> menunggu verifikasi ACC &bull; <strong>${totalProofCount}</strong> pesanan memiliki foto/struk transfer tersimpan
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                    ${needVerifCount > 0 ? `<button type="button" class="btn btn-sm btn-primary" id="btn-banner-filter-verif" style="font-size:0.76rem; padding:0.4rem 0.8rem;"><i class="fas fa-clock"></i> Lihat Perlu Verifikasi (${needVerifCount})</button>` : ''}
+                    <button type="button" class="btn btn-sm btn-outline" id="btn-banner-filter-proofs" style="font-size:0.76rem; padding:0.4rem 0.8rem; font-weight:700;"><i class="fas fa-images"></i> Tampilkan Semua Bukti Bayar (${totalProofCount})</button>
+                    ${payStatusFilter !== 'all' ? `<button type="button" class="btn btn-sm btn-outline" id="btn-banner-filter-reset" style="font-size:0.76rem; padding:0.4rem 0.8rem;">Reset Filter</button>` : ''}
+                </div>
+            `;
+            const bVerif = document.getElementById('btn-banner-filter-verif');
+            const bProofs = document.getElementById('btn-banner-filter-proofs');
+            const bReset = document.getElementById('btn-banner-filter-reset');
+            const paySelectEl = document.getElementById('admin-order-filter-pay');
+            if (bVerif && paySelectEl) {
+                bVerif.addEventListener('click', () => { paySelectEl.value = 'menunggu_verifikasi'; renderAllOrdersTable(); });
+            }
+            if (bProofs && paySelectEl) {
+                bProofs.addEventListener('click', () => { paySelectEl.value = 'has_proof'; renderAllOrdersTable(); });
+            }
+            if (bReset && paySelectEl) {
+                bReset.addEventListener('click', () => { paySelectEl.value = 'all'; renderAllOrdersTable(); });
+            }
+        }
 
         // Update count badge
         const countBadge = document.getElementById('admin-orders-count-badge');
@@ -1105,6 +1149,17 @@ const AdminModule = (() => {
                         <div style="margin-top:4px; font-size:0.72rem; color:var(--text-tertiary);">
                             <i class="fas fa-wallet"></i> ${methodLabel}
                         </div>
+                        ${(o.paymentProof && o.paymentProof.image) ? `
+                            <div style="margin-top:6px;">
+                                <button type="button" class="btn btn-sm btn-outline btn-inspect-proof" data-order-id="${o.id}" style="font-size:0.71rem; padding:0.22rem 0.55rem; font-weight:800; color:var(--accent-start); border-color:rgba(194,65,12,0.45);">
+                                    <i class="fas fa-image"></i> Lihat Bukti Bayar
+                                </button>
+                            </div>
+                        ` : (o.channel === 'online' && o.paymentMethod !== 'cod' ? `
+                            <div style="margin-top:4px; font-size:0.7rem; color:var(--text-tertiary); font-style:italic;">
+                                <i class="far fa-image"></i> Belum unggah bukti
+                            </div>
+                        ` : '')}
                     </td>
                     <td>
                         ${(() => {
@@ -1137,10 +1192,12 @@ const AdminModule = (() => {
                             <button type="button" class="btn btn-sm btn-outline btn-view-invoice" data-order-id="${o.id}" title="Buka & Cetak Nota Resmi" style="font-size:0.76rem; padding:0.4rem 0.65rem; font-weight:700;">
                                 <i class="fas fa-file-invoice"></i> Lihat Nota
                             </button>
-                            ${(pStatus === 'menunggu_verifikasi' || o.paymentProof) ? `
-                                <button type="button" class="btn btn-sm btn-outline btn-inspect-proof" data-order-id="${o.id}" title="Periksa Bukti Bayar / Struk Transfer" style="font-size:0.74rem; padding:0.35rem 0.6rem; font-weight:800; color:#f59e0b; border-color:#f59e0b;">
-                                    <i class="fas fa-file-invoice-dollar"></i> Periksa Bukti
+                            ${((o.paymentProof && o.paymentProof.image) || pStatus === 'menunggu_verifikasi' || o.channel === 'online') ? `
+                                <button type="button" class="btn btn-sm btn-outline btn-inspect-proof" data-order-id="${o.id}" title="Periksa Bukti Bayar / Struk Transfer" style="font-size:0.74rem; padding:0.35rem 0.6rem; font-weight:800; color:var(--accent-start); border-color:var(--accent-start);">
+                                    <i class="fas fa-file-invoice-dollar"></i> ${(o.paymentProof && o.paymentProof.image) ? 'Periksa Bukti' : 'Status Bukti'}
                                 </button>
+                            ` : ''}
+                            ${pStatus === 'menunggu_verifikasi' ? `
                                 <button type="button" class="btn btn-sm btn-success btn-quick-acc" data-order-id="${o.id}" title="ACC & Lanjutkan ke Antrian Mesin Cetak" style="font-size:0.74rem; padding:0.35rem 0.6rem; font-weight:800;">
                                     <i class="fas fa-check"></i> ACC Bayar
                                 </button>
@@ -1904,7 +1961,14 @@ const AdminModule = (() => {
         const due = o.paymentType === 'dp' ? Math.round(total * 0.5) : total;
         if (amountEl) amountEl.textContent = formatRupiah(due) + (o.paymentType === 'dp' ? ' (DP 50%)' : ' (Lunas)');
 
-        if (o.paymentProof && o.paymentProof.image) {
+        const dlBtn = document.getElementById('btn-proof-modal-download');
+        const approveBtn = document.getElementById('btn-proof-modal-approve');
+        const rejectBtn = document.getElementById('btn-proof-modal-reject');
+        const verifiedBadge = document.getElementById('proof-modal-already-verified');
+        const pStatus = o.paymentStatus || (o.paymentType === 'dp' ? 'dp_dibayar' : 'lunas');
+        const hasProofImg = Boolean(o.paymentProof && o.paymentProof.image);
+
+        if (hasProofImg) {
             if (imgEl) {
                 imgEl.src = o.paymentProof.image;
                 imgEl.style.display = 'block';
@@ -1912,6 +1976,11 @@ const AdminModule = (() => {
             if (noImgEl) noImgEl.style.display = 'none';
             if (timeEl) timeEl.innerHTML = `<i class="far fa-clock"></i> Diunggah pada: ${formatDateTime(o.paymentProof.uploadedAt)}`;
             if (noteEl) noteEl.textContent = o.paymentProof.note || 'Tidak ada catatan tambahan';
+            if (dlBtn) {
+                dlBtn.href = o.paymentProof.image;
+                dlBtn.download = `Bukti_Bayar_${o.id}.jpg`;
+                dlBtn.style.display = 'inline-flex';
+            }
         } else {
             if (imgEl) {
                 imgEl.src = '';
@@ -1920,7 +1989,13 @@ const AdminModule = (() => {
             if (noImgEl) noImgEl.style.display = 'block';
             if (timeEl) timeEl.textContent = 'Belum ada bukti pembayaran terlampir';
             if (noteEl) noteEl.textContent = 'Pelanggan belum mengunggah struk transfer';
+            if (dlBtn) dlBtn.style.display = 'none';
         }
+
+        const isAlreadyVerified = pStatus === 'lunas' || pStatus === 'dp_dibayar';
+        if (approveBtn) approveBtn.style.display = isAlreadyVerified ? 'none' : 'inline-flex';
+        if (rejectBtn) rejectBtn.style.display = hasProofImg && !isAlreadyVerified ? 'inline-flex' : 'none';
+        if (verifiedBadge) verifiedBadge.style.display = isAlreadyVerified ? 'inline-flex' : 'none';
 
         UI.openModal('admin-payment-proof-modal');
     }
