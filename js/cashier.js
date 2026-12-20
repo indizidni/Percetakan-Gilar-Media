@@ -764,11 +764,11 @@ const CashierModule = (() => {
             if (pStatus === 'lunas') {
                 payBadgeHtml = '<span class="badge badge-success" style="font-size:0.74rem;"><i class="fas fa-check-circle"></i> LUNAS</span>';
             } else if (pStatus === 'dp_dibayar') {
-                payBadgeHtml = `<span class="badge" style="background:rgba(245,158,11,0.2); color:#f59e0b; border:1px solid #f59e0b; font-size:0.74rem;"><i class="fas fa-hourglass-half"></i> Sisa DP: ${formatRupiah(remainingBalance)}</span>`;
+                payBadgeHtml = `<span class="badge" style="background:rgba(217,119,6,0.14); color:#b45309; border:1px solid rgba(217,119,6,0.45); font-size:0.74rem;"><i class="fas fa-hourglass-half"></i> Sisa DP: ${formatRupiah(remainingBalance)}</span>`;
             } else if (pStatus === 'menunggu_verifikasi') {
-                payBadgeHtml = '<span class="badge" style="background:rgba(245,158,11,0.25); color:#f59e0b; border:1px solid #f59e0b; font-size:0.74rem;"><i class="fas fa-clock fa-spin"></i> Bukti Menunggu ACC</span>';
+                payBadgeHtml = '<span class="badge" style="background:rgba(217,119,6,0.16); color:#b45309; border:1px solid rgba(217,119,6,0.5); font-size:0.74rem;"><i class="fas fa-clock fa-spin"></i> Bukti Menunggu ACC</span>';
             } else {
-                payBadgeHtml = '<span class="badge" style="background:rgba(239,68,68,0.2); color:#ef4444; border:1px solid #ef4444; font-size:0.74rem;"><i class="fas fa-times-circle"></i> Belum Bayar</span>';
+                payBadgeHtml = '<span class="badge" style="background:rgba(220,38,38,0.12); color:#b91c1c; border:1px solid rgba(220,38,38,0.38); font-size:0.74rem;"><i class="fas fa-times-circle"></i> Belum Bayar</span>';
             }
 
             const isPickedUp = o.status === 'Selesai (Sudah Diambil)' || o.status === 'Selesai';

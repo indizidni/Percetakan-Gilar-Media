@@ -925,3 +925,169 @@
         margin: 3mm;
     }
 }
+
+/* ========================================================
+   MODEL B + MODEL I STUDIO THEME (KASIR POS PORTAL)
+   ======================================================== */
+[data-theme="light"] #cashier-app h2,
+[data-theme="light"] #cashier-app h3,
+[data-theme="light"] #cashier-login-gate h2 {
+    font-family: 'Lora', Georgia, serif;
+}
+
+[data-theme="light"] .auth-gate-wrapper {
+    background: #efeae1;
+}
+
+[data-theme="light"] .auth-gate-card {
+    background: #fffcf7;
+    border-color: #dfd7c8;
+    box-shadow: var(--shadow-lg);
+}
+
+[data-theme="light"] .summary-card:hover {
+    border-color: #c2410c;
+    box-shadow: var(--shadow-md);
+}
+
+[data-theme="light"] .summary-icon {
+    box-shadow: none;
+}
+
+[data-theme="light"] .pos-manual-entry-box {
+    background: rgba(194, 65, 12, 0.04);
+    border-color: rgba(194, 65, 12, 0.35);
+}
+
+[data-theme="light"] .pos-manual-entry-box:focus-within {
+    border-color: #c2410c;
+    box-shadow: 0 0 0 3px rgba(194, 65, 12, 0.14);
+}
+
+[data-theme="light"] .pos-item-card {
+    background: #ffffff;
+    border-color: #dfd7c8;
+}
+
+[data-theme="light"] .pos-item-card:hover {
+    border-color: #c2410c;
+    box-shadow: var(--shadow-md);
+}
+
+[data-theme="light"] .btn-pos-add {
+    background: rgba(194, 65, 12, 0.1);
+    color: #9a3412;
+    border-color: rgba(194, 65, 12, 0.3);
+}
+
+[data-theme="light"] .btn-pos-add:hover {
+    background: #c2410c;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(194, 65, 12, 0.25);
+}
+
+[data-theme="light"] .pos-payment-radios label:has(input:checked) {
+    border-color: #c2410c;
+    background: rgba(194, 65, 12, 0.08);
+    color: #9a3412;
+}
+
+[data-theme="light"] .queue-chip:hover,
+[data-theme="light"] .queue-filter-btn:hover {
+    border-color: #c2410c;
+    color: #9a3412;
+    background: rgba(194, 65, 12, 0.08);
+}
+
+[data-theme="light"] .queue-chip.active,
+[data-theme="light"] .queue-filter-btn.active {
+    background: #c2410c;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(194, 65, 12, 0.25);
+}
+
+[data-theme="light"] .queue-card {
+    background: #ffffff;
+    border-color: #dfd7c8;
+}
+
+[data-theme="light"] .queue-card:hover {
+    border-color: #c2410c;
+    box-shadow: var(--shadow-md);
+}
+
+[data-theme="light"] .queue-card.channel-online {
+    border-left-color: #c2410c;
+}
+
+[data-theme="light"] .queue-card.channel-offline {
+    border-left-color: #3f6212;
+}
+
+[data-theme="light"] .queue-items-box {
+    background: #f5f1e8;
+    border-color: #dfd7c8;
+}
+
+[data-theme="light"] .queue-card .badge-new {
+    background: rgba(194, 65, 12, 0.1);
+    color: #9a3412;
+    border-color: rgba(194, 65, 12, 0.32);
+}
+
+[data-theme="light"] .queue-card .badge-hot {
+    background: rgba(63, 98, 18, 0.12);
+    color: #3f6212;
+    border-color: rgba(63, 98, 18, 0.32);
+}
+
+[data-theme="light"] .queue-card .badge-success,
+[data-theme="light"] .queue-picked-pill {
+    background: rgba(22, 163, 74, 0.12);
+    color: #166534;
+    border-color: rgba(22, 163, 74, 0.32);
+}
+
+[data-theme="light"] .queue-card .badge-priority {
+    background: rgba(217, 119, 6, 0.15);
+    color: #9a3412;
+    border-color: rgba(217, 119, 6, 0.45);
+    box-shadow: none;
+}
+
+[data-theme="light"] .queue-status-badge.badge-status-verifikasi-desain,
+[data-theme="light"] .queue-status-badge.badge-status-antrian-mesin {
+    background: rgba(194, 65, 12, 0.1);
+    color: #9a3412;
+    border-color: rgba(194, 65, 12, 0.32);
+}
+
+[data-theme="light"] .queue-status-badge.badge-status-proses-printing {
+    background: rgba(217, 119, 6, 0.14);
+    color: #92400e;
+    border-color: rgba(217, 119, 6, 0.38);
+}
+
+[data-theme="light"] .queue-status-badge.badge-status-finishing-qc {
+    background: rgba(2, 132, 199, 0.12);
+    color: #0369a1;
+    border-color: rgba(2, 132, 199, 0.32);
+}
+
+[data-theme="light"] .queue-status-badge.badge-status-siap-diambil-dikirim,
+[data-theme="light"] .queue-status-badge.badge-status-selesai,
+[data-theme="light"] .queue-status-badge.badge-status-selesai-sudah-diambil {
+    background: rgba(22, 163, 74, 0.12);
+    color: #166534;
+    border-color: rgba(22, 163, 74, 0.35);
+}
+
+[data-theme="light"] .btn-primary {
+    background: #c2410c;
+    box-shadow: 0 3px 10px rgba(194, 65, 12, 0.24);
+}
+
+[data-theme="light"] .btn-primary:hover {
+    background: #9a3412;
+    box-shadow: 0 6px 16px rgba(154, 52, 18, 0.3);
+}

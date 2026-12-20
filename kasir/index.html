@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark">
+<html lang="id" data-theme="light">
 
 <head>
     <meta charset="UTF-8">
@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
@@ -41,7 +41,7 @@
         <div class="auth-gate-card">
             <div style="text-align:center; margin-bottom:1.5rem;">
                 <div class="logo-badge-cmyk"
-                    style="margin:0 auto 1.25rem; width:56px; height:56px; font-size:1.6rem; background:linear-gradient(135deg,#f59e0b,#d97706); box-shadow:0 8px 25px rgba(245,158,11,0.35);">
+                    style="margin:0 auto 1.25rem; width:56px; height:56px; font-size:1.6rem; background:#c2410c; box-shadow:0 6px 18px rgba(194,65,12,0.28);">
                     <i class="fas fa-cash-register"></i>
                 </div>
                 <h2 style="font-size:1.6rem; font-weight:800; letter-spacing:-0.5px;">Portal Kasir & Operator</h2>
@@ -51,9 +51,9 @@
 
             <!-- Quick Auto-Fill Demo Button -->
             <button type="button" class="quick-demo-pill" id="btn-quick-fill-kasir"
-                style="background:rgba(245,158,11,0.1); border-color:rgba(245,158,11,0.4); color:#d97706;"
+                style="background:rgba(194,65,12,0.08); border-color:rgba(194,65,12,0.35); color:#9a3412;"
                 title="Klik untuk langsung mengisi username dan password kasir">
-                <i class="fas fa-bolt" style="color:#f59e0b;"></i>
+                <i class="fas fa-bolt" style="color:#c2410c;"></i>
                 <span>Klik untuk Isi Otomatis & Masuk: <strong>kasir</strong> / <strong>kasir123</strong></span>
             </button>
 
@@ -85,7 +85,7 @@
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit-kasir"
-                    style="background:linear-gradient(135deg,#f59e0b,#d97706); border:none; margin-top:1.25rem; font-weight:800; box-shadow:0 8px 20px rgba(245,158,11,0.3);">
+                    style="margin-top:1.25rem; font-weight:800;">
                     <i class="fas fa-sign-in-alt"></i> Masuk Sistem Kasir
                 </button>
             </form>
@@ -108,19 +108,25 @@
         <nav class="navbar" style="position:sticky; top:0;">
             <div class="nav-container">
                 <a href="/kasir/" class="nav-logo">
-                    <div class="logo-badge-cmyk" style="background:linear-gradient(135deg,#f59e0b,#d97706);">
+                    <div class="logo-badge-cmyk" style="background:#c2410c; box-shadow:0 3px 10px rgba(194,65,12,0.25);">
                         <i class="fas fa-cash-register"></i>
                     </div>
-                    <span>KASIR <strong>GILAR MEDIA</strong></span>
+                    <div class="nav-logo-stack">
+                        <span>KASIR <strong>GILAR MEDIA</strong></span>
+                        <small class="nav-logo-sub">POS &amp; ANTRIAN PRODUKSI</small>
+                    </div>
                 </a>
 
                 <div class="store-mode-pill"
-                    style="background:rgba(245, 158, 11, 0.12); color:#d97706; border-color:rgba(245, 158, 11, 0.3);">
-                    <span class="pulse-dot" style="background:#f59e0b; box-shadow:0 0 8px #f59e0b;"></span>
+                    style="background:rgba(63, 98, 18, 0.12); color:#3f6212; border-color:rgba(63, 98, 18, 0.35); box-shadow:none;">
+                    <span class="pulse-dot" style="background:#3f6212; box-shadow:none;"></span>
                     <span>LACI KASIR TOKO OFFLINE AKTIF</span>
                 </div>
 
                 <div class="nav-actions">
+                    <button type="button" class="nav-btn" id="theme-toggle" aria-label="Ganti Tema Gelap / Terang" title="Ganti Tema Gelap / Terang">
+                        <i class="fas fa-moon"></i>
+                    </button>
                     <button type="button" class="nav-btn" id="btn-kasir-notif" title="Notifikasi Antrian Pesanan Baru (Otomatis 10 detik)" style="position:relative;">
                         <i class="fas fa-bell"></i>
                         <span id="kasir-notif-badge" style="display:none; position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#ef4444; color:#fff; font-size:0.68rem; font-weight:800; align-items:center; justify-content:center; box-shadow:0 0 8px rgba(239,68,68,0.6);">0</span>

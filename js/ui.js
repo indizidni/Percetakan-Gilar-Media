@@ -104,12 +104,9 @@ const UI = (() => {
     }
 
     function setupThemeToggle() {
-        const isStorefront = Boolean(document.getElementById('panel-customer'));
-        const storageKey = isStorefront ? 'dm_theme_storefront' : 'dm_theme';
+        const storageKey = 'dm_theme_studio';
         const saved = Security.safeGetStorage(storageKey);
-        const initialTheme = isStorefront
-            ? (saved === 'dark' ? 'dark' : 'light')
-            : (saved === 'light' ? 'light' : 'dark');
+        const initialTheme = saved === 'dark' ? 'dark' : 'light';
         applyTheme(initialTheme);
 
         const toggle = document.getElementById('theme-toggle');

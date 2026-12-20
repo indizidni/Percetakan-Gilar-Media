@@ -1010,7 +1010,7 @@ const AdminModule = (() => {
 
             // Formatted Items List
             const itemsHTML = (o.items || []).map((item, idx) => `
-                <div style="margin-bottom:0.4rem; padding-bottom:0.35rem; border-bottom:1px dashed rgba(255,255,255,0.06);">
+                <div style="margin-bottom:0.4rem; padding-bottom:0.35rem; border-bottom:1px dashed var(--border-color);">
                     <div style="font-weight:700; color:var(--text-primary); font-size:0.86rem;">
                         ${Security.sanitizeHTML(item.name)} <span style="color:var(--accent-start); font-size:0.8rem;">(×${item.quantity || 1})</span>
                     </div>
@@ -1109,26 +1109,26 @@ const AdminModule = (() => {
                     <td>
                         ${(() => {
                             const st = o.status || 'Diproses';
-                            let bg = 'rgba(148,163,184,0.16)', col = '#cbd5e1', brd = 'rgba(148,163,184,0.35)', ic = 'fa-tools';
+                            let cls = 'status-default', ic = 'fa-tools';
                             if (st === 'Selesai (Sudah Diambil)' || st === 'Selesai') {
-                                bg = 'rgba(16,185,129,0.16)'; col = '#34d399'; brd = 'rgba(16,185,129,0.45)'; ic = 'fa-check-double';
+                                cls = 'status-done'; ic = 'fa-check-double';
                             } else if (st === 'Siap Diambil / Dikirim') {
-                                bg = 'rgba(16,185,129,0.12)'; col = '#6ee7b7'; brd = 'rgba(16,185,129,0.38)'; ic = 'fa-box-open';
+                                cls = 'status-ready'; ic = 'fa-box-open';
                             } else if (st === 'Finishing & QC') {
-                                bg = 'rgba(56,189,248,0.16)'; col = '#7dd3fc'; brd = 'rgba(56,189,248,0.42)'; ic = 'fa-cut';
+                                cls = 'status-qc'; ic = 'fa-cut';
                             } else if (st === 'Proses Printing') {
-                                bg = 'rgba(245,158,11,0.16)'; col = '#fbbf24'; brd = 'rgba(245,158,11,0.45)'; ic = 'fa-print';
+                                cls = 'status-printing'; ic = 'fa-print';
                             } else if (st === 'Antrian Mesin' || st === 'Antrian Mesin Cetak') {
-                                bg = 'rgba(139,92,246,0.16)'; col = '#c4b5fd'; brd = 'rgba(139,92,246,0.45)'; ic = 'fa-list-ol';
+                                cls = 'status-queue'; ic = 'fa-list-ol';
                             } else if (st === 'Verifikasi Desain') {
-                                bg = 'rgba(236,72,153,0.15)'; col = '#f9a8d4'; brd = 'rgba(236,72,153,0.4)'; ic = 'fa-file-alt';
+                                cls = 'status-verif'; ic = 'fa-file-alt';
                             }
                             return `
-                                <span class="badge" style="background:${bg}; color:${col}; border:1px solid ${brd}; padding:0.32rem 0.7rem; border-radius:999px; font-size:0.74rem; font-weight:800; display:inline-flex; align-items:center; gap:0.35rem; white-space:nowrap;">
+                                <span class="badge admin-status-pill ${cls}">
                                     <i class="fas ${ic}"></i> ${Security.sanitizeHTML(st)}
                                 </span>
-                                ${o.priority === 'priority' ? `<div style="margin-top:4px;"><span class="badge" style="background:rgba(245,158,11,0.2); color:#fde68a; border:1px solid rgba(245,158,11,0.55); padding:0.15rem 0.55rem; border-radius:999px; font-size:0.68rem; font-weight:800;"><i class="fas fa-bolt"></i> PRIORITAS</span></div>` : ''}
-                                ${o.pickedUpAt ? `<div style="margin-top:4px; font-size:0.7rem; color:#34d399;"><i class="fas fa-clock"></i> Diambil: ${new Date(o.pickedUpAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>` : ''}
+                                ${o.priority === 'priority' ? `<div style="margin-top:4px;"><span class="badge admin-priority-pill"><i class="fas fa-bolt"></i> PRIORITAS</span></div>` : ''}
+                                ${o.pickedUpAt ? `<div class="admin-picked-time"><i class="fas fa-clock"></i> Diambil: ${new Date(o.pickedUpAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>` : ''}
                             `;
                         })()}
                     </td>
