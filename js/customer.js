@@ -308,14 +308,9 @@ const CustomerModule = (() => {
 
         const img = product.imageUrl || (typeof PrintingImages !== 'undefined' ? PrintingImages[productId] || PrintingImages['default'] : 'https://images.unsplash.com/photo-1563986768609-322da13575f3?w=600&h=450&fit=crop');
         const session = Security.getActiveSession() || {};
-        const finishingOpts = (product.finishingOptions && product.finishingOptions.length > 0)
-            ? product.finishingOptions
-            : [{ id: 'standar', label: 'Standar Hasil Cetak' }];
-
         const minQty = priceInfo.minOrder || 1;
         const unitLabel = priceInfo.unit || 'pcs';
         const isFileOptional = String(product.category || '').toLowerCase() === 'jasa';
-        const defaultOptIdx = Math.max(0, finishingOpts.findIndex(f => ((priceInfo.finishingPrices && priceInfo.finishingPrices[f.id]) || 0) === 0));
 
         container.innerHTML = `
             <div class="calc-modal-grid">
@@ -360,39 +355,19 @@ const CustomerModule = (() => {
                             </div>
                         </div>
 
-                        <!-- Step 2: Model / Hasil Cetak (Pilihan Simpel, Otomatis Terpilih Standar) -->
+                        <!-- Keterangan Paket: Finishing Sudah Termasuk -->
+                        <div class="calc-package-included">
+                            <div class="calc-package-head">
+                                <span class="calc-package-title"><i class="fas fa-check-circle"></i> Sudah Termasuk Finishing (Sepaket)</span>
+                                <span class="calc-option-tag is-free">Termasuk</span>
+                            </div>
+                            <p class="calc-package-desc">Semua pesanan sudah sepaket dengan pengerjaan finishing tanpa biaya jasa tambahan. Jika ada permintaan khusus, cukup tulis pada kolom Catatan.</p>
+                        </div>
+
+                        <!-- Step 2: Upload File Foto / Desain (Langsung via Website) -->
                         <div class="calc-field-block">
                             <label class="calc-step-label">
                                 <span class="calc-step-num">2</span>
-                                Model / Hasil Cetak
-                                <span class="calc-optional-badge">Otomatis Standar</span>
-                            </label>
-                            <p class="calc-step-hint">Opsi standar sudah dipilih otomatis. Klik pilihan lain hanya jika Anda butuh hasil khusus.</p>
-                            <div class="calc-option-list" id="calc-finishing-list">
-                                ${finishingOpts.map((f, idx) => {
-                                    const extra = (priceInfo.finishingPrices && priceInfo.finishingPrices[f.id]) || 0;
-                                    const isDefault = idx === defaultOptIdx;
-                                    const tagText = extra > 0
-                                        ? `+${formatRupiah(extra)}`
-                                        : (extra < 0 ? `Hemat ${formatRupiah(Math.abs(extra))}` : 'Termasuk');
-                                    const tagClass = extra > 0 ? 'is-extra' : 'is-free';
-                                    return `
-                                        <label class="calc-option-card ${isDefault ? 'active' : ''}">
-                                            <span class="calc-option-main">
-                                                <input type="radio" name="calc_finishing" value="${Security.sanitizeHTML(f.id)}" data-extra="${extra}" data-label="${Security.sanitizeHTML(f.label)}" ${isDefault ? 'checked' : ''}>
-                                                <span class="calc-option-name">${Security.sanitizeHTML(f.label)}</span>
-                                            </span>
-                                            <span class="calc-option-tag ${tagClass}">${tagText}</span>
-                                        </label>
-                                    `;
-                                }).join('')}
-                            </div>
-                        </div>
-
-                        <!-- Step 3: Upload File Foto / Desain (Langsung via Website) -->
-                        <div class="calc-field-block">
-                            <label class="calc-step-label">
-                                <span class="calc-step-num">3</span>
                                 Upload File Foto / Desain
                                 ${isFileOptional
                                     ? '<span class="calc-optional-badge">Opsional untuk Jasa</span>'
@@ -409,14 +384,14 @@ const CustomerModule = (() => {
                             <div id="calc-upload-preview" class="calc-upload-preview" style="display:none;"></div>
                         </div>
 
-                        <!-- Step 4: Catatan Khusus Cetak -->
+                        <!-- Step 3: Catatan Khusus Cetak -->
                         <div class="calc-field-block">
                             <label class="calc-step-label" for="calc-notes">
-                                <span class="calc-step-num">4</span>
+                                <span class="calc-step-num">3</span>
                                 Catatan untuk Operator
                                 <span class="calc-optional-badge">Opsional</span>
                             </label>
-                            <input type="text" id="calc-notes" class="calc-input" placeholder="Contoh: Warna merah dibuat pekat & ring sudut diperkuat">
+                            <input type="text" id="calc-notes" class="calc-input" placeholder="Contoh: Warna merah pekat, beri ring sudut / lipat pinggir jika perlu">
                         </div>
 
                         <!-- Rincian Biaya & Tombol Aksi -->
@@ -435,29 +410,18 @@ const CustomerModule = (() => {
             </div>
         `;
 
-        function getSelectedFinishing() {
-            const checked = container.querySelector('input[name="calc_finishing"]:checked');
-            if (!checked) return { label: 'Standar Hasil Cetak', extra: 0 };
-            return {
-                label: checked.getAttribute('data-label') || 'Standar',
-                extra: parseInt(checked.getAttribute('data-extra') || '0', 10) || 0
-            };
-        }
-
         function calculateLiveTotal() {
             const qtyInput = document.getElementById('calc-qty');
             const totalPreview = document.getElementById('calc-total-preview');
             const breakdownEl = document.getElementById('calc-breakdown-text');
 
             const qty = Math.max(minQty, parseInt(qtyInput ? qtyInput.value : minQty, 10) || minQty);
-            const selectedOpt = getSelectedFinishing();
-
-            const unitCost = Math.max(0, priceInfo.pricePerUnit + selectedOpt.extra);
+            const unitCost = Math.max(0, priceInfo.pricePerUnit);
             const total = unitCost * qty;
 
             if (totalPreview) totalPreview.textContent = formatRupiah(total);
             if (breakdownEl) {
-                breakdownEl.textContent = `${formatRupiah(unitCost)} × ${qty} ${unitLabel} (${selectedOpt.label})`;
+                breakdownEl.textContent = `${formatRupiah(unitCost)} × ${qty} ${unitLabel} (Sudah termasuk finishing sepaket)`;
             }
             return total;
         }
@@ -484,15 +448,6 @@ const CustomerModule = (() => {
             qtyEl.addEventListener('input', calculateLiveTotal);
             qtyEl.addEventListener('change', calculateLiveTotal);
         }
-
-        container.querySelectorAll('input[name="calc_finishing"]').forEach(radio => {
-            radio.addEventListener('change', () => {
-                container.querySelectorAll('.calc-option-card').forEach(card => card.classList.remove('active'));
-                const parentCard = radio.closest('.calc-option-card');
-                if (parentCard) parentCard.classList.add('active');
-                calculateLiveTotal();
-            });
-        });
 
         calculateLiveTotal();
 
@@ -573,12 +528,11 @@ const CustomerModule = (() => {
             const total = calculateLiveTotal();
             const qty = parseInt(document.getElementById('calc-qty').value, 10) || 1;
             const notes = document.getElementById('calc-notes').value;
-            const finishingLabel = getSelectedFinishing().label;
             const fileName = uploadedFile ? uploadedFile.fileName : 'Tanpa File (Layanan Jasa)';
             const fileData = uploadedFile ? uploadedFile.fileData : null;
             const fileType = uploadedFile ? uploadedFile.fileType : null;
 
-            const specs = `${finishingLabel} (×${qty} ${priceInfo.unit || 'pcs'})`;
+            const specs = `Sudah Termasuk Finishing / Sepaket (×${qty} ${priceInfo.unit || 'pcs'})`;
 
             addCustomerCartItem({
                 productId: product.id,

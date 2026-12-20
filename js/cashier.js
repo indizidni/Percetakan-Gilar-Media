@@ -218,8 +218,8 @@ const CashierModule = (() => {
             const wid = prompt('Masukkan Lebar/Tinggi Banner (Meter):', '1');
             if (!len || !wid) return;
             const area = Math.max(0.5, parseFloat(len) * parseFloat(wid));
-            specs = `Ukuran ${len}m × ${wid}m (${area.toFixed(2)} m²) + Finishing Mata Ayam`;
-            subtotal = Math.round(area * pricePerUnit + 2500);
+            specs = `Ukuran ${len}m × ${wid}m (${area.toFixed(2)} m²) • Sudah Termasuk Finishing (Sepaket)`;
+            subtotal = Math.round(area * pricePerUnit);
         }
 
         posCart.push({
