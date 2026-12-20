@@ -37,6 +37,7 @@ const AdminModule = (() => {
         updatedBy: null
     };
     let cachedStoreProfile = null;
+    let activeProofOrderId = null;
     let paymentConfigEventsBound = false;
     let storeProfileEventsBound = false;
     let livePollIntervalId = null;
@@ -134,7 +135,7 @@ const AdminModule = (() => {
             notifBtn.addEventListener('click', () => {
                 const ordersTab = document.querySelector('.admin-nav-tab[data-admin-tab="orders"]');
                 if (ordersTab) ordersTab.click();
-                const payFilter = document.getElementById('admin-order-filter-payment');
+                const payFilter = document.getElementById('admin-order-filter-pay');
                 const pending = updateAdminNotifBadge();
                 if (payFilter) {
                     payFilter.value = pending.length > 0 ? 'menunggu_verifikasi' : 'all';
@@ -1015,14 +1016,31 @@ const AdminModule = (() => {
             const bProofs = document.getElementById('btn-banner-filter-proofs');
             const bReset = document.getElementById('btn-banner-filter-reset');
             const paySelectEl = document.getElementById('admin-order-filter-pay');
+            const searchEl = document.getElementById('admin-order-search');
+            const channelEl = document.getElementById('admin-order-filter-channel');
             if (bVerif && paySelectEl) {
-                bVerif.addEventListener('click', () => { paySelectEl.value = 'menunggu_verifikasi'; renderAllOrdersTable(); });
+                bVerif.addEventListener('click', () => {
+                    if (searchEl) searchEl.value = '';
+                    if (channelEl) channelEl.value = 'all';
+                    paySelectEl.value = 'menunggu_verifikasi';
+                    renderAllOrdersTable();
+                });
             }
             if (bProofs && paySelectEl) {
-                bProofs.addEventListener('click', () => { paySelectEl.value = 'has_proof'; renderAllOrdersTable(); });
+                bProofs.addEventListener('click', () => {
+                    if (searchEl) searchEl.value = '';
+                    if (channelEl) channelEl.value = 'all';
+                    paySelectEl.value = 'has_proof';
+                    renderAllOrdersTable();
+                });
             }
             if (bReset && paySelectEl) {
-                bReset.addEventListener('click', () => { paySelectEl.value = 'all'; renderAllOrdersTable(); });
+                bReset.addEventListener('click', () => {
+                    if (searchEl) searchEl.value = '';
+                    if (channelEl) channelEl.value = 'all';
+                    paySelectEl.value = 'all';
+                    renderAllOrdersTable();
+                });
             }
         }
 
@@ -1048,7 +1066,8 @@ const AdminModule = (() => {
             const amountPaid = o.amountPaid !== undefined ? o.amountPaid : (pStatus === 'dp_dibayar' ? Math.round(total * 0.5) : total);
             const remainingBalance = o.remainingBalance !== undefined ? o.remainingBalance : (pStatus === 'dp_dibayar' ? (total - amountPaid) : 0);
 
-            // Customer phone & WhatsApp link
+            // Customer name, phone & WhatsApp link
+            const custName = (o.customer && o.customer.name) ? o.customer.name : 'Pelanggan Walk-In';
             const phone = o.customer ? (o.customer.phone || '') : '';
             const phoneClean = phone.replace(/[^0-9]/g, '').replace(/^0/, '62');
 
