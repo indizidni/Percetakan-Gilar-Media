@@ -872,26 +872,6 @@
     align-items: center;
 }
 
-.studio-status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.28rem 0.78rem;
-    border-radius: var(--radius-full);
-    background: #3f6212;
-    color: #f7fee7;
-    font-size: 0.74rem;
-    font-weight: 700;
-    margin-bottom: 0.85rem;
-}
-
-.studio-status-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #bef264;
-}
-
 .studio-hero-right {
     display: flex;
     flex-direction: column;
